@@ -52,7 +52,8 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 | `terraform/` | Infrastructure as Code (AWS, Cloudflare, OIDC, remote state) |
 | `docs/` | Architecture, pipeline, CI/CD, and deployment guides |
 | `.github/` | GitHub Actions workflows and Dependabot config |
-| `tests/` | Unit tests (8 cases) |
+| `mcp/` | MCP server exposing the candidate profile as tools |
+| `tests/` | Unit tests (server, lambda, MCP) |
 | `server.js` / `lambda.js` | Express server and AWS Lambda handler |
 
 ## 📚 Documentation
@@ -142,6 +143,31 @@ node scripts/agent/generate.js --jd scripts/agent/jds/microsoft-csa.txt --model 
 ```
 
 See [docs/agentic-pipeline.md](docs/agentic-pipeline.md) for full architecture, design decisions, and CI/CD integration.
+
+## 🔌 MCP Server
+
+[mcp/server.js](mcp/server.js) exposes the candidate profile (`scripts/agent/candidate-profile.yaml`) to AI assistants over the [Model Context Protocol](https://modelcontextprotocol.io), both locally (stdio) and remotely (Streamable HTTP, stateless, read-only, 60 req/min/IP) at:
+
+```text
+https://www.ankitraj.cloud/mcp
+```
+
+| Tool | Purpose |
+|------|---------|
+| `get_profile` | Name, contact links, skill categories, education, role list |
+| `list_experience` | Work history, filterable by company or keyword |
+| `search_projects` | Notable projects by keyword |
+| `get_certifications` | Certifications, filterable by provider |
+| `list_publications` | Articles and blog posts |
+| `search_profile` | Evidence for a skill/topic across the whole profile |
+
+Resource: `profile://candidate` (full profile as YAML).
+
+```bash
+npm run mcp                                       # run on stdio
+claude mcp add portfolio -- node "$PWD/mcp/server.js"  # local, Claude Code (repo also ships .mcp.json)
+claude mcp add --transport http portfolio-remote https://www.ankitraj.cloud/mcp  # remote
+```
 
 ## 📊 Architecture
 

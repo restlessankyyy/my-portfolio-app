@@ -70,6 +70,39 @@ function contentLength(res) {
   return key ? res.headers[key] : undefined;
 }
 
+// POST a JSON-RPC message to /mcp through the Lambda handler
+async function invokeMcp(message) {
+  const event = apiGatewayEvent('POST', '/mcp');
+  event.headers['content-type'] = 'application/json';
+  event.headers.accept = 'application/json, text/event-stream';
+  event.body = JSON.stringify(message);
+  const res = await handler(event, { getRemainingTimeInMillis: () => 30000 });
+  const body = res.isBase64Encoded ? Buffer.from(res.body, 'base64').toString('utf8') : res.body;
+  return { res, body: body ? JSON.parse(body) : null };
+}
+
+test('POST /mcp initialize succeeds via Lambda', async () => {
+  const { res, body } = await invokeMcp({
+    jsonrpc: '2.0', id: 1, method: 'initialize',
+    params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+  });
+  assert(res.statusCode === 200, `Expected 200, got ${res.statusCode}`);
+  assert(body.result.serverInfo.name === 'ankit-raj-portfolio', 'Wrong server name');
+});
+
+test('POST /mcp tools/call returns profile via Lambda', async () => {
+  const { res, body } = await invokeMcp({
+    jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'get_profile', arguments: {} },
+  });
+  assert(res.statusCode === 200, `Expected 200, got ${res.statusCode}`);
+  assert(JSON.parse(body.result.content[0].text).name === 'Ankit Raj', 'Profile name mismatch');
+});
+
+test('GET /mcp returns 405', async () => {
+  const res = await invoke('GET', '/mcp');
+  assert(res.statusCode === 405, `Expected 405, got ${res.statusCode}`);
+});
+
 // Tests
 test('GET / returns landing page with Content-Length', async () => {
   const res = await invoke('GET', '/');

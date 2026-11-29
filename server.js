@@ -196,6 +196,50 @@ app.post('/api/contact', contactLimiter, async (req, res) => {
   }
 });
 
+// ── MCP endpoint (Streamable HTTP, stateless, read-only profile tools) ──
+// A fresh server + transport per request: no session state, which suits Lambda.
+const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
+const { createServer: createMcpServer, loadProfile } = require('./mcp/server');
+const mcpProfile = loadProfile();
+
+const mcpLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { jsonrpc: '2.0', error: { code: -32000, message: 'Too many requests' }, id: null },
+});
+
+app.post('/mcp', mcpLimiter, async (req, res) => {
+  const mcpServer = createMcpServer(mcpProfile);
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  res.on('close', () => {
+    transport.close();
+    mcpServer.close();
+  });
+  try {
+    await mcpServer.connect(transport);
+    await transport.handleRequest(req, res, req.body);
+  } catch (error) {
+    console.error('MCP request error:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ jsonrpc: '2.0', error: { code: -32603, message: 'Internal server error' }, id: null });
+    }
+  }
+});
+
+// Stateless server: no SSE stream (GET) or session termination (DELETE)
+app.all('/mcp', mcpLimiter, (req, res) => {
+  res.set('Allow', 'POST').status(405).json({
+    jsonrpc: '2.0',
+    error: { code: -32000, message: 'Method not allowed. Use POST.' },
+    id: null,
+  });
+});
+
 // Catch all handler: send back index.html for SPA routing
 app.get('*', pageLimiter, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
