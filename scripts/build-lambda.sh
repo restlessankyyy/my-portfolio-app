@@ -21,6 +21,11 @@ cp package.json .lambda-build/
 # Copy public directory (static assets)
 cp -r public .lambda-build/
 
+# MCP server and the profile it serves
+cp -r mcp .lambda-build/
+mkdir -p .lambda-build/scripts/agent
+cp scripts/agent/candidate-profile.yaml .lambda-build/scripts/agent/
+
 # Create a minimal package.json for production
 cat > .lambda-build/package.json << EOF
 {
@@ -31,7 +36,10 @@ cat > .lambda-build/package.json << EOF
     "express": "^4.22.3",
     "@vendia/serverless-express": "^4.12.6",
     "helmet": "^8.3.0",
-    "express-rate-limit": "^8.7.1"
+    "express-rate-limit": "^8.7.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "js-yaml": "^5.5.0",
+    "zod": "^4.6.7"
   }
 }
 EOF
