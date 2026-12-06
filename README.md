@@ -174,6 +174,10 @@ claude mcp add --transport http portfolio-remote https://www.ankitraj.cloud/mcp 
 
 ## 📊 Architecture
 
+![Animated portfolio architecture: visitors reach Cloudflare, which proxies to an API Gateway HTTP API and an Express Lambda (Node.js 24) in AWS eu-north-1; Lambda sends contact email through Amazon SES and logs to CloudWatch; AI agents call /mcp through the same path; Green Room runs through a Cloudflare Worker to its own API Gateway and Lambda; GitHub Actions deploys through an OIDC token, AWS STS and a deploy role, with Terraform state in S3 and a DynamoDB lock](docs/architecture.gif)
+
+Animated walkthrough of the page view, contact, MCP, Green Room and deploy flows. Static version: [`docs/architecture.png`](docs/architecture.png). Source: [`docs/architecture.html`](docs/architecture.html) (self-contained, with clickable components; open it in a browser). It is updated with every feature release; see [`.claude/skills/feature-release`](.claude/skills/feature-release/SKILL.md).
+
 ```mermaid
 flowchart LR
     USER([User]) --> CF[Cloudflare<br/>DNS + SSL]
