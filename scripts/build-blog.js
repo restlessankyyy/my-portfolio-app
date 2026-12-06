@@ -1,0 +1,635 @@
+#!/usr/bin/env node
+/**
+ * Static blog generator.
+ *
+ * Reads Markdown posts with YAML front matter from content/blog/*.md and
+ * writes plain HTML into public/blog/, which Express (and the Lambda) serve
+ * as static files. Nothing runs at request time.
+ *
+ *   public/blog/index.html            all posts
+ *   public/blog/<slug>/index.html     one post
+ *   public/blog/tags/<tag>/index.html posts with that tag
+ *   public/blog/feed.xml              RSS 2.0 feed
+ *   public/blog/404.html              unknown /blog/* URLs
+ *
+ * The output is committed, and tests/blog.test.js fails if it is stale, so
+ * run `npm run blog:build` after editing a post.
+ *
+ * Usage: node scripts/build-blog.js [--drafts] [--out <dir>]
+ */
+
+const fs = require('fs');
+const path = require('path');
+const yaml = require('js-yaml');
+const { Marked, Renderer } = require('marked');
+const hljs = require('highlight.js/lib/common');
+
+// highlight.js ships no HCL grammar; this covers the Terraform we write about.
+hljs.registerLanguage('hcl', (h) => {
+  const interpolation = { className: 'subst', begin: /\$\{/, end: /\}/, keywords: { literal: 'true false null' } };
+  return {
+    name: 'HCL',
+    aliases: ['terraform', 'tf'],
+    keywords: { literal: 'true false null', keyword: 'for in if' },
+    contains: [
+      h.HASH_COMMENT_MODE,
+      h.C_LINE_COMMENT_MODE,
+      h.C_BLOCK_COMMENT_MODE,
+      { className: 'string', begin: /"/, end: /"/, contains: [h.BACKSLASH_ESCAPE, interpolation] },
+      { className: 'string', begin: /<<-?\s*([A-Z]+)\s*$/m, end: /^\s*[A-Z]+\s*$/m },
+      h.C_NUMBER_MODE,
+      // Block header: resource "type" "name" {
+      { className: 'keyword', begin: /^\s*[a-z_]+(?=\s+("|\{))/m },
+      // Attribute name before "="
+      { className: 'attr', begin: /\b[A-Za-z_][\w-]*(?=\s*=(?!=))/ },
+    ],
+  };
+});
+
+const ROOT = path.join(__dirname, '..');
+const CONTENT_DIR = path.join(ROOT, 'content', 'blog');
+const DEFAULT_OUT = path.join(ROOT, 'public', 'blog');
+const WORDS_PER_MINUTE = 220;
+
+const SITE = {
+  url: 'https://ankitraj.cloud',
+  portfolioUrl: 'https://profile.ankitraj.cloud',
+  title: 'Blog — Ankit Raj',
+  heading: 'Notes from the <em>cloud</em>',
+  description:
+    'Hands-on notes on cloud architecture, AWS, Azure, platform engineering and AI, from building and running real systems.',
+  twitter: '@ankit_raj24',
+  author: {
+    name: 'Ankit Raj',
+    role: 'Multi-Cloud Solution Architect · Stockholm',
+    bio: 'I design and build cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.',
+    image: '/img/ankit.jpg',
+    links: [
+      { label: 'GitHub', icon: 'fab fa-github', href: 'https://github.com/restlessankyyy' },
+      { label: 'LinkedIn', icon: 'fab fa-linkedin', href: 'https://linkedin.com/in/raj-ankit' },
+      { label: 'X', icon: 'fab fa-x-twitter', href: 'https://twitter.com/ankit_raj24' },
+      { label: 'Medium', icon: 'fab fa-medium', href: 'https://medium.com/@restlessankyyy' },
+    ],
+  },
+};
+
+// ───────────────────────── helpers ─────────────────────────
+
+const escapeHtml = (s) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+// Plain text from an HTML fragment (for slugs, TOC labels and word counts).
+// Strip until nothing changes so nested fragments like "<scr<b>ipt" cannot
+// reassemble into a tag, then drop any stray angle brackets that remain.
+const stripTags = (html) => {
+  let text = String(html);
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, '');
+  } while (text !== previous);
+  return text.replace(/[<>]/g, '');
+};
+
+// marked emits entity-escaped text; decode it before it is escaped again on
+// output, so headings like "What I'm doing" don't render as "I&#39;m".
+const decodeEntities = (text) =>
+  String(text)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+
+// URLs from post content: allow http(s), mailto and relative links only, so a
+// post can never ship a javascript:, data: or vbscript: URL (OWASP A03).
+const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
+const safeUrl = (raw, { allowMailto = true } = {}) => {
+  // Browsers ignore control characters and whitespace when reading a scheme.
+  // eslint-disable-next-line no-control-regex -- matching them is the point
+  const href = String(raw ?? '').replace(/[\u0000-\u0020\u007f]/g, '');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
+  if (!scheme) return href; // relative: /path, #anchor, ./file
+  const protocol = `${scheme[1].toLowerCase()}:`;
+  if (protocol === 'mailto:' && !allowMailto) return '#';
+  return SAFE_SCHEMES.has(protocol) ? href : '#';
+};
+
+const slugify = (s) =>
+  stripTags(s)
+    .toLowerCase()
+    .replace(/&[a-z0-9#]+;/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/[\s-]+/g, '-');
+
+const toIsoDate = (value, field, file) => {
+  const d = value instanceof Date ? value : new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) throw new Error(`${file}: "${field}" must be a YYYY-MM-DD date`);
+  return d.toISOString().slice(0, 10);
+};
+
+const displayDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+const rfc822 = (iso) => new Date(`${iso}T00:00:00Z`).toUTCString();
+
+const postUrl = (post) => `/blog/${post.slug}/`;
+const tagUrl = (tag) => `/blog/tags/${slugify(tag)}/`;
+
+function parseFrontMatter(raw, file) {
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) throw new Error(`${file}: missing YAML front matter`);
+  return { data: yaml.load(match[1]) || {}, body: match[2] };
+}
+
+// ───────────────────────── markdown ─────────────────────────
+
+function renderMarkdown(markdown) {
+  const toc = [];
+  const usedIds = new Map();
+  const uniqueId = (text) => {
+    const base = slugify(text) || 'section';
+    const n = usedIds.get(base) || 0;
+    usedIds.set(base, n + 1);
+    return n ? `${base}-${n}` : base;
+  };
+
+  const marked = new Marked({ gfm: true });
+  marked.use({
+    renderer: {
+      heading({ tokens, depth }) {
+        const inner = this.parser.parseInline(tokens);
+        const id = uniqueId(inner);
+        if (depth === 2 || depth === 3) toc.push({ id, depth, text: decodeEntities(stripTags(inner)) });
+        return `<h${depth} id="${id}"><a class="heading-anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>\n`;
+      },
+      code({ text, lang }) {
+        const language = (lang || '').trim().split(/\s+/)[0];
+        const known = language && hljs.getLanguage(language);
+        const highlighted = known
+          ? hljs.highlight(text, { language, ignoreIllegals: true }).value
+          : escapeHtml(text);
+        const label = escapeHtml(language || 'text');
+        return (
+          `<div class="code-block"><div class="code-head"><span>${label}</span>` +
+          `<button class="copy-btn" type="button" hidden>Copy</button></div>` +
+          `<pre><code class="hljs${known ? ` language-${label}` : ''}">${highlighted}</code></pre></div>\n`
+        );
+      },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const url = safeUrl(href);
+        const external = /^https?:\/\//i.test(url) && !url.startsWith(SITE.url);
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+        const extAttrs = external ? ' target="_blank" rel="noopener"' : '';
+        return `<a href="${escapeHtml(url)}"${titleAttr}${extAttrs}>${text}</a>`;
+      },
+      image({ href, title, text }) {
+        const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
+        return `<img src="${escapeHtml(safeUrl(href, { allowMailto: false }))}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async" />`;
+      },
+      table(token) {
+        // Default table markup, wrapped so wide tables scroll instead of overflowing.
+        return `<div class="table-wrap">${Renderer.prototype.table.call(this, token)}</div>\n`;
+      },
+    },
+  });
+
+  return { html: marked.parse(markdown), toc };
+}
+
+// ───────────────────────── loading ─────────────────────────
+
+function loadPosts({ includeDrafts }) {
+  if (!fs.existsSync(CONTENT_DIR)) return [];
+  const files = fs
+    .readdirSync(CONTENT_DIR)
+    .filter((f) => f.endsWith('.md') && f.toLowerCase() !== 'readme.md');
+
+  const posts = files.map((file) => {
+    const raw = fs.readFileSync(path.join(CONTENT_DIR, file), 'utf8');
+    const { data, body } = parseFrontMatter(raw, file);
+
+    for (const field of ['title', 'date', 'description']) {
+      if (!data[field]) throw new Error(`${file}: front matter needs "${field}"`);
+    }
+    if (data.cover && !/^\/(?!\/)/.test(String(data.cover))) {
+      // helmet's default CSP only allows same-origin images.
+      throw new Error(`${file}: "cover" must be a local path such as /img/blog/cover.png`);
+    }
+
+    if (data.canonical_url) {
+      let protocol;
+      try {
+        protocol = new URL(data.canonical_url).protocol;
+      } catch {
+        protocol = null;
+      }
+      if (protocol !== 'https:' && protocol !== 'http:') {
+        throw new Error(`${file}: "canonical_url" must be an http(s) URL`);
+      }
+    }
+
+    const slug = data.slug ? slugify(data.slug) : slugify(file.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, ''));
+    const { html, toc } = renderMarkdown(body);
+    const words = stripTags(html).split(/\s+/).filter(Boolean).length;
+
+    return {
+      file,
+      slug,
+      title: String(data.title),
+      description: String(data.description),
+      date: toIsoDate(data.date, 'date', file),
+      updated: data.updated ? toIsoDate(data.updated, 'updated', file) : null,
+      tags: (data.tags || []).map((t) => String(t).toLowerCase()),
+      cover: data.cover || null,
+      coverAlt: data.cover_alt || '',
+      canonical: data.canonical_url || null,
+      draft: Boolean(data.draft),
+      readMinutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)),
+      html,
+      toc,
+    };
+  });
+
+  const slugs = new Set();
+  for (const p of posts) {
+    if (slugs.has(p.slug)) throw new Error(`Duplicate post slug "${p.slug}" (${p.file})`);
+    slugs.add(p.slug);
+  }
+
+  return posts
+    .filter((p) => includeDrafts || !p.draft)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+}
+
+// ───────────────────────── templates ─────────────────────────
+
+function layout({ title, description, canonical, ogType = 'website', ogImage, main, jsonLd }) {
+  const image = `${SITE.url}${ogImage || SITE.author.image}`;
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${escapeHtml(title)}</title>
+    <meta name="description" content="${escapeHtml(description)}" />
+    <meta name="author" content="${escapeHtml(SITE.author.name)}" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="${escapeHtml(canonical)}" />
+    <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE.title)}" href="/blog/feed.xml" />
+    <link rel="icon" href="/favicon.ico" />
+
+    <meta property="og:type" content="${ogType}" />
+    <meta property="og:title" content="${escapeHtml(title)}" />
+    <meta property="og:description" content="${escapeHtml(description)}" />
+    <meta property="og:image" content="${escapeHtml(image)}" />
+    <meta property="og:url" content="${escapeHtml(canonical)}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="${SITE.twitter}" />
+    <meta name="twitter:title" content="${escapeHtml(title)}" />
+    <meta name="twitter:description" content="${escapeHtml(description)}" />
+    <meta name="twitter:image" content="${escapeHtml(image)}" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="/css/modern-style.css" />
+    <link rel="stylesheet" href="/css/blog.css" />
+${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}  </head>
+  <body class="blog-page">
+    <script src="/js/blog.js"></script>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="scroll-progress" id="scroll-progress"></div>
+
+    <nav class="navbar scrolled" id="navbar">
+      <div class="nav-container">
+        <a href="/" class="nav-logo">AR<span class="logo-dot">.</span></a>
+        <div class="nav-menu" id="nav-menu">
+          <a href="${SITE.portfolioUrl}" class="nav-link">Portfolio</a>
+          <a href="${SITE.portfolioUrl}/#projects" class="nav-link">Projects</a>
+          <a href="/blog/" class="nav-link active">Blog</a>
+          <a href="${SITE.portfolioUrl}/#contact" class="nav-link">Contact</a>
+        </div>
+        <div class="nav-actions">
+          <a class="theme-toggle" href="/blog/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
+            <i class="fas fa-sun"></i>
+          </button>
+          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main id="main" class="blog-main">
+${main}
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <p>Written & built by ${escapeHtml(SITE.author.name)} &middot; <a href="/blog/feed.xml">RSS</a></p>
+        <div class="footer-links">
+${SITE.author.links
+  .map((l) => `          <a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`)
+  .join('\n')}
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
+`;
+}
+
+function tagPills(tags, { links = true } = {}) {
+  if (!tags.length) return '';
+  const items = tags
+    .map((t) => (links ? `<a href="${tagUrl(t)}">${escapeHtml(t)}</a>` : `<span>${escapeHtml(t)}</span>`))
+    .join('');
+  return `<div class="tags">${items}</div>`;
+}
+
+function cover(post, cls) {
+  if (post.cover) {
+    return `<div class="${cls}"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" loading="lazy" decoding="async" /></div>`;
+  }
+  // No image: a generated gradient tile labelled with the first tag.
+  const label = post.tags[0] || 'notes';
+  return `<div class="${cls} placeholder" aria-hidden="true"><span>${escapeHtml(label)}</span></div>`;
+}
+
+function postCard(post, { featured = false, headingLevel = 2 } = {}) {
+  const h = `h${headingLevel}`;
+  const search = [post.title, post.description, ...post.tags].join(' ').toLowerCase();
+  return `<article class="post-card${featured ? ' featured' : ''}" data-date="${post.date}" data-search="${escapeHtml(search)}">
+  <a class="post-card-link" href="${postUrl(post)}">
+    ${cover(post, 'post-cover')}
+    <div class="post-card-body">
+      <div class="post-meta"><time datetime="${post.date}">${displayDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readMinutes} min read</span></div>
+      <${h} class="post-card-title">${escapeHtml(post.title)}</${h}>
+      <p class="post-card-excerpt">${escapeHtml(post.description)}</p>
+      ${tagPills(post.tags, { links: false })}
+    </div>
+  </a>
+</article>`;
+}
+
+function tagFilter(posts, activeTag) {
+  const counts = new Map();
+  posts.forEach((p) => p.tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
+  const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const chip = (href, label, count, active) =>
+    `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
+  return `<nav class="tag-filter" aria-label="Filter posts by tag">
+        ${chip('/blog/', 'All', posts.length, !activeTag)}
+        ${tags.map(([t, n]) => chip(tagUrl(t), t, n, t === activeTag)).join('\n        ')}
+      </nav>`;
+}
+
+function listingPage(allPosts, { tag = null } = {}) {
+  const posts = tag ? allPosts.filter((p) => p.tags.includes(tag)) : allPosts;
+  const [first, ...rest] = posts;
+  const featured = !tag && first;
+  const gridPosts = featured ? rest : posts;
+  const canonical = `${SITE.url}${tag ? tagUrl(tag) : '/blog/'}`;
+
+  const main = `      <header class="blog-hero container">
+        <p class="section-label">${tag ? `Tag · ${escapeHtml(tag)}` : 'Blog'}</p>
+        <h1 class="section-heading">${tag ? `Posts tagged <em>${escapeHtml(tag)}</em>` : SITE.heading}</h1>
+        <p class="blog-intro">${escapeHtml(SITE.description)}</p>
+        <div class="blog-toolbar">
+          <label class="blog-search" hidden>
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="search" id="blog-search" placeholder="Search posts" aria-label="Search posts" autocomplete="off" />
+            <kbd>/</kbd>
+          </label>
+          ${tagFilter(allPosts, tag)}
+        </div>
+      </header>
+
+      <section class="container blog-list" aria-label="Posts">
+${posts.length ? '' : '        <p class="blog-empty">No posts yet. Check back soon.</p>\n'}${featured ? `        ${postCard(first, { featured: true })}\n` : ''}${gridPosts.length ? `        <div class="post-grid">\n${gridPosts.map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}        <p class="blog-empty" id="blog-no-results" hidden>No posts match your search.</p>
+      </section>`;
+
+  return layout({
+    title: tag ? `Posts tagged “${tag}” — ${SITE.title}` : SITE.title,
+    description: SITE.description,
+    canonical,
+    main,
+    jsonLd: tag
+      ? null
+      : {
+          '@context': 'https://schema.org',
+          '@type': 'Blog',
+          name: SITE.title,
+          url: canonical,
+          author: { '@type': 'Person', name: SITE.author.name, url: SITE.portfolioUrl },
+        },
+  });
+}
+
+function relatedPosts(post, posts) {
+  return posts
+    .filter((p) => p !== post)
+    .map((p) => ({ p, score: p.tags.filter((t) => post.tags.includes(t)).length }))
+    .sort((a, b) => b.score - a.score || b.p.date.localeCompare(a.p.date))
+    .slice(0, 3)
+    .map(({ p }) => p);
+}
+
+function postPage(post, posts) {
+  const index = posts.indexOf(post);
+  const newer = posts[index - 1];
+  const older = posts[index + 1];
+  const url = `${SITE.url}${postUrl(post)}`;
+  const enc = encodeURIComponent;
+  const related = relatedPosts(post, posts);
+
+  const toc =
+    post.toc.length >= 2
+      ? `<aside class="post-toc" aria-label="Table of contents">
+          <details open>
+            <summary>In this article <span>${post.toc.filter((t) => t.depth === 2).length || post.toc.length} sections</span></summary>
+            <ol>
+${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.id}">${escapeHtml(t.text)}</a></li>`).join('\n')}
+            </ol>
+          </details>
+        </aside>`
+      : '';
+
+  const share = [
+    ['X', 'fab fa-x-twitter', `https://twitter.com/intent/tweet?text=${enc(post.title)}&url=${enc(url)}&via=${SITE.twitter.slice(1)}`],
+    ['LinkedIn', 'fab fa-linkedin', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
+    ['Bluesky', 'fab fa-bluesky', `https://bsky.app/intent/compose?text=${enc(`${post.title} ${url}`)}`],
+  ]
+    .map(([label, icon, href]) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="Share on ${label}"><i class="${icon}"></i></a>`)
+    .join('');
+
+  const pager = (p, dir) =>
+    p
+      ? `<a class="pager-link ${dir}" href="${postUrl(p)}"><span>${dir === 'prev' ? '← Newer' : 'Older →'}</span>${escapeHtml(p.title)}</a>`
+      : '<span></span>';
+
+  const main = `      <article class="post container">
+        <a class="post-back" href="/blog/"><i class="fas fa-arrow-left" aria-hidden="true"></i> All posts</a>
+        <header class="post-header">
+          ${tagPills(post.tags)}
+          <h1 class="post-title">${escapeHtml(post.title)}</h1>
+          <p class="post-lede">${escapeHtml(post.description)}</p>
+          <div class="post-byline">
+            <img src="${SITE.author.image}" alt="" width="40" height="40" />
+            <div>
+              <a href="#author">${escapeHtml(SITE.author.name)}</a>
+              <div class="post-meta"><time datetime="${post.date}">${displayDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readMinutes} min read</span>${post.updated ? `<span aria-hidden="true">·</span><span>Updated <time datetime="${post.updated}">${displayDate(post.updated)}</time></span>` : ''}</div>
+            </div>
+          </div>
+        </header>
+${post.cover ? `        ${cover(post, 'post-hero')}\n` : ''}
+        <div class="post-layout${toc ? '' : ' no-toc'}">
+        ${toc}
+          <div class="post-content prose">
+${post.html}
+          </div>
+        </div>
+
+        <footer class="post-footer">
+${post.canonical ? `          <p class="post-canonical">Originally published at <a href="${escapeHtml(post.canonical)}" target="_blank" rel="noopener">${escapeHtml(new URL(post.canonical).hostname)}</a>.</p>\n` : ''}          <div class="post-share">
+            <span>Share this post</span>
+            <div class="share-links">${share}<button class="copy-link" type="button" data-url="${escapeHtml(url)}" aria-label="Copy link" hidden><i class="fas fa-link"></i></button></div>
+          </div>
+
+          <section class="author-box" id="author" aria-label="About the author">
+            <img src="${SITE.author.image}" alt="${escapeHtml(SITE.author.name)}" width="72" height="72" loading="lazy" />
+            <div>
+              <p class="author-label">Written by</p>
+              <p class="author-name">${escapeHtml(SITE.author.name)}</p>
+              <p class="author-role">${escapeHtml(SITE.author.role)}</p>
+              <p class="author-bio">${escapeHtml(SITE.author.bio)}</p>
+              <div class="author-links">
+                ${SITE.author.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`).join('')}
+                <a href="/blog/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
+              </div>
+            </div>
+          </section>
+
+          <nav class="post-pager" aria-label="More posts">${pager(newer, 'prev')}${pager(older, 'next')}</nav>
+        </footer>
+      </article>
+${
+  related.length
+    ? `
+      <section class="container related" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="related-heading">Related posts</h2>
+        <div class="post-grid">
+${related.map((p) => postCard(p, { headingLevel: 3 })).join('\n')}
+        </div>
+      </section>`
+    : ''
+}`;
+
+  return layout({
+    title: `${post.title} — ${SITE.author.name}`,
+    description: post.description,
+    canonical: post.canonical || url,
+    ogType: 'article',
+    ogImage: post.cover,
+    main,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.description,
+      datePublished: post.date,
+      dateModified: post.updated || post.date,
+      keywords: post.tags.join(', '),
+      url,
+      mainEntityOfPage: url,
+      image: `${SITE.url}${post.cover || SITE.author.image}`,
+      author: { '@type': 'Person', name: SITE.author.name, url: SITE.portfolioUrl },
+    },
+  });
+}
+
+function notFoundPage(posts) {
+  const main = `      <section class="container blog-404">
+        <p class="section-label">404</p>
+        <h1 class="section-heading">That post <em>isn’t here</em></h1>
+        <p class="blog-intro">It may have moved or never existed. Here’s what’s new instead.</p>
+        <a class="btn-primary" href="/blog/">Browse all posts</a>
+${posts.length ? `        <div class="post-grid">\n${posts.slice(0, 3).map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}      </section>`;
+  return layout({ title: `Not found — ${SITE.title}`, description: SITE.description, canonical: `${SITE.url}/blog/`, main });
+}
+
+function feed(posts) {
+  const cdata = (s) => `<![CDATA[${String(s).replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+  const items = posts
+    .map(
+      (p) => `    <item>
+      <title>${escapeHtml(p.title)}</title>
+      <link>${SITE.url}${postUrl(p)}</link>
+      <guid isPermaLink="true">${SITE.url}${postUrl(p)}</guid>
+      <pubDate>${rfc822(p.date)}</pubDate>
+      <description>${escapeHtml(p.description)}</description>
+${p.tags.map((t) => `      <category>${escapeHtml(t)}</category>`).join('\n')}
+      <content:encoded>${cdata(p.html)}</content:encoded>
+    </item>`,
+    )
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>${escapeHtml(SITE.title)}</title>
+    <link>${SITE.url}/blog/</link>
+    <description>${escapeHtml(SITE.description)}</description>
+    <language>en</language>
+    <atom:link href="${SITE.url}/blog/feed.xml" rel="self" type="application/rss+xml" />
+${posts.length ? `    <lastBuildDate>${rfc822(posts[0].updated || posts[0].date)}</lastBuildDate>\n` : ''}${items}
+  </channel>
+</rss>
+`;
+}
+
+// ───────────────────────── build ─────────────────────────
+
+function build({ outDir = DEFAULT_OUT, includeDrafts = false } = {}) {
+  const posts = loadPosts({ includeDrafts });
+  const files = new Map();
+
+  files.set('index.html', listingPage(posts));
+  files.set('404.html', notFoundPage(posts));
+  files.set('feed.xml', feed(posts));
+  for (const post of posts) files.set(`${post.slug}/index.html`, postPage(post, posts));
+  const tags = [...new Set(posts.flatMap((p) => p.tags))];
+  for (const tag of tags) files.set(`tags/${slugify(tag)}/index.html`, listingPage(posts, { tag }));
+
+  fs.rmSync(outDir, { recursive: true, force: true });
+  for (const [rel, content] of files) {
+    const dest = path.join(outDir, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+  }
+  return { posts, files: [...files.keys()] };
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const outIdx = args.indexOf('--out');
+  const outDir = outIdx >= 0 ? path.resolve(args[outIdx + 1]) : DEFAULT_OUT;
+  const { posts, files } = build({ outDir, includeDrafts: args.includes('--drafts') });
+  console.log(`📝 Built ${posts.length} post(s), ${files.length} file(s) → ${path.relative(ROOT, outDir) || outDir}`);
+}
+
+module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, SITE };

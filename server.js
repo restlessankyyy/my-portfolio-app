@@ -240,6 +240,12 @@ app.all('/mcp', mcpLimiter, (req, res) => {
   });
 });
 
+// Unknown blog URLs get a real 404 instead of the portfolio SPA shell.
+// Existing posts are static files and are served by express.static above.
+app.get('/blog/*', pageLimiter, (req, res) => {
+  res.status(404).sendFile(path.join(__dirname, 'public', 'blog', '404.html'));
+});
+
 // Catch all handler: send back index.html for SPA routing
 app.get('*', pageLimiter, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -19,6 +19,7 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 - 🏷️ **Project Filters** (Enterprise, Open Source, AI)
 - 📜 **Animated Experience Timeline** and certifications marquee
 - 📄 **Auto-generated Resume PDFs** via Puppeteer and GitHub Actions
+- ✍️ **Blog** at `/blog/`: Markdown posts built into static pages, with tags, search, table of contents, syntax-highlighted code, share links, related posts and an RSS feed ([writing guide](content/blog/README.md))
 - 🤖 **Agentic Resume Pipeline**: 4-agent AI system (Azure OpenAI or Claude) builds ATS-optimized resumes from job descriptions
 - 📱 **Fully Responsive** (1024 / 768 / 480px breakpoints)
 - ⚡ **Serverless** on AWS Lambda and API Gateway
@@ -47,13 +48,14 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 | Path | Purpose |
 |------|---------|
 | `public/` | Static frontend served by Express (HTML, CSS, JS, images) |
-| `scripts/` | Resume HTML templates and Puppeteer PDF generators |
+| `content/blog/` | Blog posts in Markdown, built into `public/blog/` by `scripts/build-blog.js` |
+| `scripts/` | Resume HTML templates, Puppeteer PDF generators and the blog generator |
 | `scripts/agent/` | Agentic Resume Pipeline (4 agents: JD Analyzer, Experience Mapper, Resume Writer, ATS Scorer) |
 | `terraform/` | Infrastructure as Code (AWS, Cloudflare, OIDC, remote state) |
 | `docs/` | Architecture, pipeline, CI/CD, and deployment guides |
 | `.github/` | GitHub Actions workflows and Dependabot config |
 | `mcp/` | MCP server exposing the candidate profile as tools |
-| `tests/` | Unit tests (server, lambda, MCP) |
+| `tests/` | Unit tests (server, lambda, MCP, blog) |
 | `server.js` / `lambda.js` | Express server and AWS Lambda handler |
 
 ## 📚 Documentation
@@ -111,13 +113,14 @@ node scripts/generate-pdf-photo.js
 |---------|-------------|
 | `npm start` | Start production server on port 3000 |
 | `npm run dev` | Start with hot reload (nodemon) |
-| `npm test` | Run unit tests (8 test cases) |
+| `npm test` | Run unit tests (server, lambda, MCP, blog) |
+| `npm run blog:build` | Rebuild `public/blog/` from `content/blog/*.md` (commit the output) |
 | `npm run lint` | Run ESLint on JS files |
 | `npm run lint:fix` | Auto-fix lint issues |
 | `npm run format` | Format with Prettier |
 | `npm run format:check` | Check formatting |
 | `npm run validate` | Run lint + format check + tests |
-| `npm run build` | Minify CSS + JS for production |
+| `npm run build` | Build the blog, then minify CSS + JS for production |
 | `npm run deploy` | Deploy to AWS via Terraform |
 | `npm run deploy:destroy` | Tear down AWS infrastructure |
 

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Blog — Ankit Raj</title>
+    <link>https://ankitraj.cloud/blog/</link>
+    <description>Hands-on notes on cloud architecture, AWS, Azure, platform engineering and AI, from building and running real systems.</description>
+    <language>en</language>
+    <atom:link href="https://ankitraj.cloud/blog/feed.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <item>
+      <title>AWS re:Invent 2026: the announcements I&#39;d actually act on</title>
+      <link>https://ankitraj.cloud/blog/aws-reinvent-2026-recap/</link>
+      <guid isPermaLink="true">https://ankitraj.cloud/blog/aws-reinvent-2026-recap/</guid>
+      <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+      <description>Open-weights models on Bedrock, spend limits per IAM role, Graviton5 and Trainium3SR, guardrails for agents, and DuckDB inside Athena. My notes on what AWS shipped in Las Vegas and what I plan to try.</description>
+      <category>aws</category>
+      <category>reinvent</category>
+      <category>ai</category>
+      <category>security</category>
+      <category>analytics</category>
+      <content:encoded><![CDATA[<p>re:Invent ran in Las Vegas from November 30 to December 4. Most of the launches were about AI agents, and a surprising share of them were about keeping those agents on a budget and inside the rules.</p>
+<p>Most of what follows is in preview, so treat it as a view of where AWS is heading. Performance and cost figures are AWS&#39;s own unless I say otherwise.</p>
+<h2 id="models-and-inference"><a class="heading-anchor" href="#models-and-inference" aria-hidden="true" tabindex="-1">#</a>Models and inference</h2>
+<div class="svc-row"><span class="svc"><img src="/img/blog/reinvent-2026/ai.svg" alt="" width="36" height="36" />Artificial intelligence</span><span class="svc"><img src="/img/blog/reinvent-2026/bedrock.svg" alt="" width="36" height="36" />Amazon Bedrock</span><span class="svc"><img src="/img/blog/reinvent-2026/agentcore.svg" alt="" width="36" height="36" />Bedrock AgentCore</span></div><h3 id="amazon-ergo"><a class="heading-anchor" href="#amazon-ergo" aria-hidden="true" tabindex="-1">#</a>Amazon Ergo</h3>
+<p>Ergo is a new open-weights model from Amazon, aimed at software engineering and agentic workflows. It runs on Bedrock on Trainium3 and is available in Kiro. AWS quotes more than 400 output tokens per second on Trainium3, and up to 2,200 on the new Trainium3SR system.</p>
+<p>On AWS&#39;s own DeepSWE run it scores 74.2 pass@1. That puts it second behind Kimi K3.1 Pro at 77.9, and AWS calls it the top U.S. open-weights model. These are vendor benchmarks, so I care more about the license: with open weights you can run it yourself and check the numbers.</p>
+<h3 id="bedrock-gateway-and-smart-routing"><a class="heading-anchor" href="#bedrock-gateway-and-smart-routing" aria-hidden="true" tabindex="-1">#</a>Bedrock Gateway and smart routing</h3>
+<p>Both are in gated preview. Gateway sets a dollar spend limit per user, group or IAM role, stops requests once the limit is hit, and logs changes in CloudTrail. Smart routing picks the best-fit model within a model family and works with Anthropic and OpenAI models.</p>
+<p>AWS says early users saw inference costs drop by 40% to 50%, and monday.com reports 57% in its own testing. The spend limit per IAM role is the part I&#39;ve wanted for a while, because it makes an AI budget something IAM enforces instead of something a monthly report flags after the money is gone.</p>
+<h3 id="claude-in-your-own-data-centre"><a class="heading-anchor" href="#claude-in-your-own-data-centre" aria-hidden="true" tabindex="-1">#</a>Claude in your own data centre</h3>
+<p>Claude models (Opus, Sonnet, Haiku and Fable) are now available on-premises in AWS AI Factories through Bedrock, with inference running in the customer&#39;s own data centre. AWS also put Claude Managed Agents for Bedrock into preview: Anthropic&#39;s agent harness, run by AWS as a managed service, with customer data not shared with Anthropic.</p>
+<p>Bedrock AgentCore picked up payments for agentic e-commerce, cost visibility, and simpler connections to external tools (in preview).</p>
+<h2 id="chips-and-compute"><a class="heading-anchor" href="#chips-and-compute" aria-hidden="true" tabindex="-1">#</a>Chips and compute</h2>
+<div class="svc-row"><span class="svc"><img src="/img/blog/reinvent-2026/compute.svg" alt="" width="36" height="36" />Compute</span><span class="svc"><img src="/img/blog/reinvent-2026/ec2.svg" alt="" width="36" height="36" />Amazon EC2</span></div><p>Trainium3SR pairs Trainium3 with a new SRAM-based chip. Trainium3 handles prefill and the new chip handles decode. It&#39;s in limited preview, with more capacity promised over the next few months. Trainium4 is due in the second half of 2027, targeting 10x the compute, 5x the memory bandwidth and 2x the memory capacity of Trainium3.</p>
+<p>On the CPU side there are six new Graviton5 instances. The only one named in the announcement is C9gn, which pairs Graviton5 with Nitro v7 for up to 600 Gbps of networking. Others go up to 120 TB of local storage or up to 3 TB of memory. Nitro v7 itself delivers up to 1.6 Tbps per card, four times the previous generation, with 10x the message rate.</p>
+<p>For GPU work there are EC2 P7-VeraRubin UltraServers and P7-Rubin instances on NVIDIA&#39;s Vera Rubin architecture. I didn&#39;t find published figures for them in the launch material.</p>
+<p>The Graviton news has a small, practical consequence for me: both Lambda functions behind this site still run on <code>x86_64</code>. Moving them to <code>arm64</code> is now on my list.</p>
+<h2 id="guardrails-for-agents"><a class="heading-anchor" href="#guardrails-for-agents" aria-hidden="true" tabindex="-1">#</a>Guardrails for agents</h2>
+<div class="svc-row"><span class="svc"><img src="/img/blog/reinvent-2026/security.svg" alt="" width="36" height="36" />Security, identity and compliance</span></div><p>AWS Greenlight is a new automated reasoning service, in preview. You write rules in plain language, Greenlight turns them into deterministic rules, and an engine outside the agent&#39;s harness enforces them in the open-source Strands Box sandbox. It ships as a power for Kiro and as a plugin for Claude Code and Codex.</p>
+<p>AWS Continuum added three capabilities, all in preview:</p>
+<ul>
+<li>Software supply chain: blocks malicious open-source packages, agent skills and MCP servers at build time.</li>
+<li>Threats: finds validated threats in production and responds to them.</li>
+<li>Agents: inventories AI agents across AWS, Azure and Google Cloud, and adds the AWS-hosted ones to an agent registry.</li>
+</ul>
+<p>Project C2 pairs agentic AI with automated reasoning to find bugs. AWS says it found more than 800 bugs across 22 popular open-source projects, and it&#39;s opening access to a limited number of customers.</p>
+<p>I&#39;ll follow this section most closely. This site serves an MCP server, and blocking malicious MCP servers at build time is the kind of check I want in place before an agent loads a tool.</p>
+<h2 id="data-and-analytics"><a class="heading-anchor" href="#data-and-analytics" aria-hidden="true" tabindex="-1">#</a>Data and analytics</h2>
+<div class="svc-row"><span class="svc"><img src="/img/blog/reinvent-2026/athena.svg" alt="" width="36" height="36" />Amazon Athena</span><span class="svc"><img src="/img/blog/reinvent-2026/analytics.svg" alt="" width="36" height="36" />Analytics</span><span class="svc"><img src="/img/blog/reinvent-2026/aurora.svg" alt="" width="36" height="36" />Amazon Aurora</span><span class="svc"><img src="/img/blog/reinvent-2026/s3.svg" alt="" width="36" height="36" />Amazon S3</span></div><p>Athena is now the first AWS analytics service built on DuckDB, in preview. DuckDB is also coming to EMR and being built into Redshift, with more services through 2027. If you already use DuckDB on a laptop for quick analysis, the same engine is about to sit behind a managed service.</p>
+<p>AWS Context is generally available and makes context graph creation free across Aurora, RDS, DynamoDB, Athena, Redshift and S3 Tables. It connects to data where it lives and maps business terms and rules onto it.</p>
+<p>Smaller but useful: Aurora PostgreSQL can now integrate with S3 Tables (preview), Aurora database branching is in preview, and S3 Metadata no longer charges a monthly fee for live inventory tables.</p>
+<h2 id="building-and-shipping-apps"><a class="heading-anchor" href="#building-and-shipping-apps" aria-hidden="true" tabindex="-1">#</a>Building and shipping apps</h2>
+<div class="svc-row"><span class="svc"><img src="/img/blog/reinvent-2026/amplify.svg" alt="" width="36" height="36" />AWS Amplify</span><span class="svc"><img src="/img/blog/reinvent-2026/devtools.svg" alt="" width="36" height="36" />Developer tools</span><span class="svc"><img src="/img/blog/reinvent-2026/connect.svg" alt="" width="36" height="36" />Amazon Connect</span><span class="svc"><img src="/img/blog/reinvent-2026/transform.svg" alt="" width="36" height="36" />AWS Transform</span></div><p>Amplify was relaunched as AWS&#39;s single place to build and deploy apps. The pitch is &quot;launch in under a minute, scale to millions&quot;, free to start, with flat-rate pricing and spend controls.</p>
+<p>Kiro Crew gives a team one shared crew with the same memory, skills and schedules. When one person corrects it, that correction becomes a skill for everyone.</p>
+<p>Amazon Connect gained agentic features that predict customer needs and flag where a human should step in. AWS Transform added a mainframe build agent.</p>
+<h2 id="what-im-going-to-try"><a class="heading-anchor" href="#what-im-going-to-try" aria-hidden="true" tabindex="-1">#</a>What I&#39;m going to try</h2>
+<ol>
+<li>Request access to Bedrock Gateway and put a spend limit on a single IAM role before rolling it wider.</li>
+<li>Watch the Continuum supply chain preview for MCP server coverage, since this site runs one.</li>
+<li>Move this site&#39;s Lambda functions to <code>arm64</code>.</li>
+<li>Wait for GA on anything that touches production. Almost everything above is still in preview.</li>
+</ol>
+<h2 id="sources"><a class="heading-anchor" href="#sources" aria-hidden="true" tabindex="-1">#</a>Sources</h2>
+<ul>
+<li><a href="https://www.aboutamazon.com/news/aws/aws-re-invent-2026-ai-news-updates" target="_blank" rel="noopener">re:Invent 2026 news briefing</a></li>
+<li><a href="https://www.aboutamazon.com/amazon-ergo" target="_blank" rel="noopener">Amazon Ergo</a></li>
+<li><a href="https://www.aboutamazon.com/news/aws/amazon-bedrock-gateway-smart-routing-reduced-ai-costs" target="_blank" rel="noopener">Bedrock Gateway and smart routing</a></li>
+<li><a href="https://www.aboutamazon.com/news/aws/aws-anthropic-claude-on-premises-managed-agents" target="_blank" rel="noopener">Claude on-premises and Claude Managed Agents</a></li>
+<li><a href="https://www.aboutamazon.com/news/aws/aws-trainium3sr-ai-inference-chip" target="_blank" rel="noopener">Trainium3SR, Graviton5 and Nitro v7</a></li>
+<li><a href="https://www.aboutamazon.com/news/aws/aws-greenlight-automated-reasoning-ai-agents" target="_blank" rel="noopener">AWS Greenlight</a></li>
+<li><a href="https://www.aboutamazon.com/news/aws/aws-continuum-end-to-end-security-ai-agents" target="_blank" rel="noopener">AWS Continuum</a></li>
+</ul>
+<p>Icons are from the official AWS Architecture Icons set. Where a product is too new to have its own icon, I used its AWS category icon.</p>
+]]></content:encoded>
+    </item>
+  </channel>
+</rss>
