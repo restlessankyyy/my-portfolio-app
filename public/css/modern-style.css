@@ -202,13 +202,22 @@ body.cursor-hover .cursor-ring {
     background 0.4s var(--ease),
     backdrop-filter 0.4s;
 }
-.navbar.scrolled {
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
   background: rgba(10, 10, 10, 0.6);
   backdrop-filter: blur(28px) saturate(1.6);
   -webkit-backdrop-filter: blur(28px) saturate(1.6);
   border-bottom: 1px solid var(--border);
+  transition: opacity 0.4s var(--ease);
 }
-body.light-mode .navbar.scrolled {
+.navbar.scrolled::before {
+  opacity: 1;
+}
+body.light-mode .navbar::before {
   background: rgba(250, 250, 250, 0.85);
 }
 
@@ -291,9 +300,15 @@ body.light-mode .navbar.scrolled {
 .nav-toggle {
   display: none;
   flex-direction: column;
+  justify-content: center;
   gap: 5px;
   cursor: pointer;
-  padding: 6px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  background: none;
+  border: 0;
+  color: inherit;
 }
 .nav-toggle span {
   width: 24px;
@@ -1326,26 +1341,82 @@ body.light-mode .project-card:hover {
   .nav-menu {
     position: fixed;
     inset: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(72px + 1.5rem) clamp(1.5rem, 8vw, 3rem)
+      calc(2rem + env(safe-area-inset-bottom));
     background: var(--bg);
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2rem;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.4s;
-    z-index: 9998;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.3s var(--ease),
+      visibility 0s linear 0.3s;
+    z-index: 1;
   }
   .nav-menu.active {
     opacity: 1;
-    pointer-events: all;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.3s var(--ease),
+      visibility 0s;
   }
   .nav-link {
-    font-size: 1.3rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     text-transform: none;
+    color: var(--text-secondary);
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-link.active {
+    color: var(--text);
+  }
+  .nav-link.active::after {
+    display: none;
+  }
+  .nav-menu.active .nav-link {
+    animation: nav-link-in 0.4s var(--ease-out) both;
+  }
+  .nav-menu.active .nav-link:nth-child(2) {
+    animation-delay: 0.03s;
+  }
+  .nav-menu.active .nav-link:nth-child(3) {
+    animation-delay: 0.06s;
+  }
+  .nav-menu.active .nav-link:nth-child(4) {
+    animation-delay: 0.09s;
+  }
+  .nav-menu.active .nav-link:nth-child(5) {
+    animation-delay: 0.12s;
+  }
+  .nav-menu.active .nav-link:nth-child(6) {
+    animation-delay: 0.15s;
+  }
+  .nav-menu.active .nav-link:nth-child(7) {
+    animation-delay: 0.18s;
+  }
+  /* Logo and buttons stay above the overlay so the close button is tappable. */
+  .nav-logo,
+  .nav-actions {
+    position: relative;
+    z-index: 2;
   }
   .nav-toggle {
     display: flex;
+  }
+  body.nav-open {
+    overflow: hidden;
   }
 
   .hero-title {
@@ -1490,8 +1561,10 @@ body.light-mode .project-card:hover {
 }
 
 /* ── Blur-to-Sharp Page Entrance ── */
+/* No fill-mode "forwards": a lingering filter/transform on <body> would make
+   it the containing block for every position:fixed element (navbar, menu). */
 body {
-  animation: page-sharpen 1.2s var(--ease-out) forwards;
+  animation: page-sharpen 1.2s var(--ease-out);
 }
 @keyframes page-sharpen {
   0% {
@@ -1509,11 +1582,20 @@ body {
     transform: scale(1);
   }
 }
-/* Prevent flash — hide until animation kicks in */
-body:not(.light-mode):not([style]) {
-  will-change: filter, opacity, transform;
+@keyframes nav-link-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .nav-menu.active .nav-link {
+    animation: none;
+  }
   body {
     animation: none !important;
     filter: none;
