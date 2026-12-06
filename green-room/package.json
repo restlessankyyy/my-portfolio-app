@@ -5,7 +5,7 @@
   "private": true,
   "main": "lambda.js",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "start": "node server.js",
