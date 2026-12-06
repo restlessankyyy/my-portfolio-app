@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { build, renderMarkdown, slugify } = require('../scripts/build-blog');
+const { build, renderMarkdown, slugify, stripTags, safeUrl } = require('../scripts/build-blog');
 const app = require('../server');
 
 const PUBLIC_BLOG = path.join(__dirname, '..', 'public', 'blog');
@@ -90,6 +90,26 @@ test('external links open in a new tab, internal links do not', () => {
   const { html } = renderMarkdown('[ext](https://aws.amazon.com) [int](/blog/)');
   assert(/href="https:\/\/aws.amazon.com" target="_blank" rel="noopener"/.test(html), 'external link attrs');
   assert(/href="\/blog\/">int/.test(html), 'internal link should be plain');
+});
+
+test('stripTags leaves no tag fragments behind (CodeQL js/incomplete-multi-character-sanitization)', () => {
+  for (const input of ['<scr<script>ipt>alert(1)</script>', '<<b>img src=x onerror=alert(1)>', 'a < b > c', '<a href="x">ok</a>']) {
+    const out = stripTags(input);
+    assert(!/[<>]/.test(out), `"${input}" → "${out}"`);
+  }
+  assert(stripTags('<em>Hello</em> world') === 'Hello world', 'plain text should survive');
+});
+
+test('unsafe link and image URLs are neutralised (OWASP A03)', () => {
+  for (const bad of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' java\tscript:alert(1)', 'data:text/html,<script>', 'vbscript:x']) {
+    assert(safeUrl(bad) === '#', `${JSON.stringify(bad)} was allowed`);
+  }
+  for (const good of ['https://aws.amazon.com', '/blog/', '#intro', './x.png', 'mailto:a@b.c']) {
+    assert(safeUrl(good) === good, `${good} was rewritten`);
+  }
+  assert(safeUrl('mailto:a@b.c', { allowMailto: false }) === '#', 'mailto image src allowed');
+  const { html } = renderMarkdown('[x](javascript:alert(1)) ![y](javascript:alert(2))');
+  assert(!/javascript:/i.test(html), `javascript: URL rendered: ${html}`);
 });
 
 test('slugify', () => {

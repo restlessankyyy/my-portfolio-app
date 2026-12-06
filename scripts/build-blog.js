@@ -83,7 +83,32 @@ const escapeHtml = (s) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-const stripTags = (html) => String(html).replace(/<[^>]*>/g, '');
+// Plain text from an HTML fragment (for slugs, TOC labels and word counts).
+// Strip until nothing changes so nested fragments like "<scr<b>ipt" cannot
+// reassemble into a tag, then drop any stray angle brackets that remain.
+const stripTags = (html) => {
+  let text = String(html);
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, '');
+  } while (text !== previous);
+  return text.replace(/[<>]/g, '');
+};
+
+// URLs from post content: allow http(s), mailto and relative links only, so a
+// post can never ship a javascript:, data: or vbscript: URL (OWASP A03).
+const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
+const safeUrl = (raw, { allowMailto = true } = {}) => {
+  // Browsers ignore control characters and whitespace when reading a scheme.
+  // eslint-disable-next-line no-control-regex -- matching them is the point
+  const href = String(raw ?? '').replace(/[\u0000-\u0020\u007f]/g, '');
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href);
+  if (!scheme) return href; // relative: /path, #anchor, ./file
+  const protocol = `${scheme[1].toLowerCase()}:`;
+  if (protocol === 'mailto:' && !allowMailto) return '#';
+  return SAFE_SCHEMES.has(protocol) ? href : '#';
+};
 
 const slugify = (s) =>
   stripTags(s)
@@ -154,14 +179,15 @@ function renderMarkdown(markdown) {
       },
       link({ href, title, tokens }) {
         const text = this.parser.parseInline(tokens);
-        const external = /^https?:\/\//i.test(href) && !href.startsWith(SITE.url);
+        const url = safeUrl(href);
+        const external = /^https?:\/\//i.test(url) && !url.startsWith(SITE.url);
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
         const extAttrs = external ? ' target="_blank" rel="noopener"' : '';
-        return `<a href="${escapeHtml(href)}"${titleAttr}${extAttrs}>${text}</a>`;
+        return `<a href="${escapeHtml(url)}"${titleAttr}${extAttrs}>${text}</a>`;
       },
       image({ href, title, text }) {
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
-        return `<img src="${escapeHtml(href)}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async" />`;
+        return `<img src="${escapeHtml(safeUrl(href, { allowMailto: false }))}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async" />`;
       },
       table(token) {
         // Default table markup, wrapped so wide tables scroll instead of overflowing.
@@ -188,9 +214,21 @@ function loadPosts({ includeDrafts }) {
     for (const field of ['title', 'date', 'description']) {
       if (!data[field]) throw new Error(`${file}: front matter needs "${field}"`);
     }
-    if (data.cover && !String(data.cover).startsWith('/')) {
+    if (data.cover && !/^\/(?!\/)/.test(String(data.cover))) {
       // helmet's default CSP only allows same-origin images.
       throw new Error(`${file}: "cover" must be a local path such as /img/blog/cover.png`);
+    }
+
+    if (data.canonical_url) {
+      let protocol;
+      try {
+        protocol = new URL(data.canonical_url).protocol;
+      } catch {
+        protocol = null;
+      }
+      if (protocol !== 'https:' && protocol !== 'http:') {
+        throw new Error(`${file}: "canonical_url" must be an http(s) URL`);
+      }
     }
 
     const slug = data.slug ? slugify(data.slug) : slugify(file.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, ''));
@@ -257,7 +295,7 @@ function layout({ title, description, canonical, ogType = 'website', ogImage, ma
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="/css/modern-style.css" />
     <link rel="stylesheet" href="/css/blog.css" />
 ${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}  </head>
@@ -584,4 +622,4 @@ if (require.main === module) {
   console.log(`📝 Built ${posts.length} post(s), ${files.length} file(s) → ${path.relative(ROOT, outDir) || outDir}`);
 }
 
-module.exports = { build, renderMarkdown, slugify, SITE };
+module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, SITE };
