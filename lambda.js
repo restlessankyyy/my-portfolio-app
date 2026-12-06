@@ -5,7 +5,7 @@ const app = require('./server');
 const expressHandler = serverlessExpress({
   app,
   binarySettings: {
-    isBinary: ({ headers }) => true,
+    isBinary: () => true,
     contentTypes: ['application/pdf', 'image/*', 'font/*'],
   }
 });
