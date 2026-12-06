@@ -969,3 +969,8 @@ body.light-mode .hljs-deletion {
   border: 0;
   border-radius: 8px;
 }
+
+/* Section bar (AWS, Azure, GCP, AI, Gen tech) above the search and tag row */
+.section-nav {
+  margin-top: 1.75rem;
+}

@@ -188,7 +188,7 @@ const FLOWS = [
   {id:'blog', name:'Blog', c:'--blog', steps:[
     ['vis_api','A reader opens blog.ankitraj.cloud. Its CNAME is DNS only, so the browser connects straight to the API Gateway custom domain, which presents the ACM wildcard certificate. profile.ankitraj.cloud works the same way.'],
     ['api_lambda','The HTTP API invokes the Express app on Lambda.'],
-    ['lambda_cw','Express maps the blog host onto the prebuilt pages in public/blog/ and logs to CloudWatch. Old www…/blog/* links get a 301 to the same path here.'],
+    ['lambda_cw','Express maps the blog host onto the prebuilt pages in public/blog/ (sections /aws/, /azure/, /gcp/, /ai/ and /gen/) and logs to CloudWatch. Old www…/blog/* links get a single 301 to their new URL here.'],
     ['api_lambda','The page returns through API Gateway…',1],
     ['vis_api','…to the browser, without passing the Cloudflare proxy.',1]], also:['acm_api']},
   {id:'contact', name:'Contact form', c:'--contact', steps:[

@@ -22,13 +22,14 @@ Add `blog.ankitraj.cloud` as a third regional custom domain on the existing HTTP
 - **Cloudflare:** a DNS-only CNAME `blog` to the custom domain's target. CI reads the target from Terraform output on apply, and looks it up live for the plan preview.
 - **Express:** a middleware maps the blog host onto `public/blog/`, so `/<slug>/` serves `public/blog/<slug>/index.html`. `/css/`, `/js/`, `/img/`, `/assets/` and `/favicon.ico` still come from the site root. Unknown paths get the blog's 404 page.
 - **Redirects:** on every other host, `/blog` and `/blog/*` return a 301 to the same path on `blog.ankitraj.cloud`. The target origin is fixed, so the redirect can't be used to send visitors to another site.
-- **Generator:** page URLs are root-relative (`/<slug>/`, `/tags/<tag>/`, `/feed.xml`) and absolute URLs use `https://blog.ankitraj.cloud`. Slugs that would collide with the root asset paths are rejected at build time.
+- **Sections:** every post has a required `category` (aws, azure, gcp, ai or gen for general tech) and lives at `/<category>/<slug>/`. Each section has an index page at `/<category>/`, tags stay at `/tags/<tag>/`, and the feed is `/feed.xml`. Absolute URLs use `https://blog.ankitraj.cloud`. Slugs that would collide with a section or a root asset path are rejected at build time.
+- **Moved posts:** the generator writes `redirects.json` mapping each post's earlier `/<slug>/` URL to its section URL. Express answers those with a single 301, on the blog host and from `www…/blog/<slug>/`.
 - **Local development:** `http://blog.localhost:3000` (browsers resolve `*.localhost` to loopback). `localhost:3000/blog/` redirects there.
 
 ## Consequences
 
 - No new service and no new deploy path: two AWS resources and one DNS record, shipped by the existing pipeline.
-- Old links keep working through the 301, and feed readers follow it to the new feed URL.
+- Old links keep working through one 301 each, and feed readers follow it to the new feed URL. A post's category is part of its URL, so moving a post to another section changes its URL; add the old path to the redirect map when that happens.
 - The blog skips the Cloudflare edge, as `profile` does: no WAF, DDoS mitigation or edge caching, and readers connect to the API Gateway custom domain directly. The diagram's review notes track this for both hostnames.
 - The blog shares the portfolio Lambda's concurrency and rate limits. A traffic spike on one affects the other.
 - `RESERVED_SLUGS` in `scripts/build-blog.js` and `SHARED_ASSET` in `server.js` must agree. `tests/blog.test.js` covers the asset paths, the redirects (including a `//host` path), path traversal attempts and a reserved slug.

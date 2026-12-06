@@ -1,6 +1,7 @@
 ---
 title: "AWS re:Invent 2026: the announcements I'd actually act on"
 date: 2026-12-06
+category: aws
 description: "Open-weights models on Bedrock, spend limits per IAM role, Graviton5 and Trainium3SR, guardrails for agents, and DuckDB inside Athena. My notes on what AWS shipped in Las Vegas and what I plan to try."
 tags: [aws, reinvent, ai, security, analytics]
 cover: /img/blog/reinvent-2026/cover.png

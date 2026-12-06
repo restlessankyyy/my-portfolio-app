@@ -7,7 +7,9 @@
  * as static files. Nothing runs at request time.
  *
  *   public/blog/index.html            all posts
- *   public/blog/<slug>/index.html     one post
+ *   public/blog/<category>/index.html posts in a section (aws, azure, gcp, ai, gen)
+ *   public/blog/<category>/<slug>/index.html  one post
+ *   public/blog/redirects.json        old /<slug>/ URLs -> /<category>/<slug>/
  *   public/blog/tags/<tag>/index.html posts with that tag
  *   public/blog/feed.xml              RSS 2.0 feed
  *   public/blog/404.html              unknown blog URLs
@@ -58,6 +60,17 @@ const WORDS_PER_MINUTE = 220;
 // First path segments that the blog host serves from the site root, not from
 // public/blog/. A post slug may not use one of them. Keep in sync with server.js.
 const RESERVED_SLUGS = new Set(['css', 'js', 'img', 'assets', 'tags', 'feed.xml', 'favicon.ico', 'health', 'api', 'mcp']);
+
+// Blog sections. Every post names one in its "category" front matter and is
+// published at /<category>/<slug>/. The order here is the order of the
+// section bar.
+const CATEGORIES = {
+  aws: { name: 'AWS', blurb: 'Notes on building and running workloads on Amazon Web Services.' },
+  azure: { name: 'Azure', blurb: 'Notes on Microsoft Azure: platform, landing zones and services.' },
+  gcp: { name: 'GCP', blurb: 'Notes on Google Cloud Platform.' },
+  ai: { name: 'AI', blurb: 'Notes on AI engineering: models, agents and LLM tooling.' },
+  gen: { name: 'Gen tech', blurb: 'General tech notes: tools, workflows, careers and everything that is not tied to one cloud.' },
+};
 
 const SITE = {
   url: 'https://blog.ankitraj.cloud',
@@ -152,7 +165,8 @@ const displayDate = (iso) =>
 
 const rfc822 = (iso) => new Date(`${iso}T00:00:00Z`).toUTCString();
 
-const postUrl = (post) => `/${post.slug}/`;
+const postUrl = (post) => `/${post.category}/${post.slug}/`;
+const categoryUrl = (cat) => `/${cat}/`;
 const tagUrl = (tag) => `/tags/${slugify(tag)}/`;
 
 function parseFrontMatter(raw, file) {
@@ -229,8 +243,12 @@ function loadPosts({ includeDrafts, contentDir = CONTENT_DIR }) {
     const raw = fs.readFileSync(path.join(contentDir, file), 'utf8');
     const { data, body } = parseFrontMatter(raw, file);
 
-    for (const field of ['title', 'date', 'description']) {
+    for (const field of ['title', 'date', 'description', 'category']) {
       if (!data[field]) throw new Error(`${file}: front matter needs "${field}"`);
+    }
+    const category = String(data.category).toLowerCase();
+    if (!Object.hasOwn(CATEGORIES, category)) {
+      throw new Error(`${file}: "category" must be one of ${Object.keys(CATEGORIES).join(', ')}`);
     }
     if (data.cover && !/^\/(?!\/)/.test(String(data.cover))) {
       // helmet's default CSP only allows same-origin images.
@@ -256,6 +274,7 @@ function loadPosts({ includeDrafts, contentDir = CONTENT_DIR }) {
     return {
       file,
       slug,
+      category,
       title: String(data.title),
       description: String(data.description),
       date: toIsoDate(data.date, 'date', file),
@@ -274,7 +293,7 @@ function loadPosts({ includeDrafts, contentDir = CONTENT_DIR }) {
   const slugs = new Set();
   for (const p of posts) {
     if (slugs.has(p.slug)) throw new Error(`Duplicate post slug "${p.slug}" (${p.file})`);
-    if (RESERVED_SLUGS.has(p.slug)) throw new Error(`Post slug "${p.slug}" is reserved (${p.file}); set another "slug" in the front matter`);
+    if (RESERVED_SLUGS.has(p.slug) || Object.hasOwn(CATEGORIES, p.slug)) throw new Error(`Post slug "${p.slug}" is reserved (${p.file}); set another "slug" in the front matter`);
     slugs.add(p.slug);
   }
 
@@ -387,13 +406,23 @@ function postCard(post, { featured = false, headingLevel = 2 } = {}) {
   <a class="post-card-link" href="${postUrl(post)}">
     ${cover(post, 'post-cover')}
     <div class="post-card-body">
-      <div class="post-meta"><time datetime="${post.date}">${displayDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readMinutes} min read</span></div>
+      <div class="post-meta"><span class="post-category">${CATEGORIES[post.category].name}</span><span aria-hidden="true">·</span><time datetime="${post.date}">${displayDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readMinutes} min read</span></div>
       <${h} class="post-card-title">${escapeHtml(post.title)}</${h}>
       <p class="post-card-excerpt">${escapeHtml(post.description)}</p>
       ${tagPills(post.tags, { links: false })}
     </div>
   </a>
 </article>`;
+}
+
+function sectionNav(posts, activeCategory) {
+  const chip = (href, label, count, active) =>
+    `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
+  const count = (cat) => posts.filter((p) => p.category === cat).length;
+  return `<nav class="tag-filter section-nav" aria-label="Blog sections">
+        ${chip('/', 'All', posts.length, !activeCategory)}
+        ${Object.entries(CATEGORIES).map(([id, c]) => chip(categoryUrl(id), c.name, count(id), id === activeCategory)).join('\n        ')}
+      </nav>`;
 }
 
 function tagFilter(posts, activeTag) {
@@ -403,29 +432,33 @@ function tagFilter(posts, activeTag) {
   const chip = (href, label, count, active) =>
     `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
   return `<nav class="tag-filter" aria-label="Filter posts by tag">
-        ${chip('/', 'All', posts.length, !activeTag)}
         ${tags.map(([t, n]) => chip(tagUrl(t), t, n, t === activeTag)).join('\n        ')}
       </nav>`;
 }
 
-function listingPage(allPosts, { tag = null } = {}) {
-  const posts = tag ? allPosts.filter((p) => p.tags.includes(tag)) : allPosts;
+function listingPage(allPosts, { tag = null, category = null } = {}) {
+  const section = category ? CATEGORIES[category] : null;
+  const posts = allPosts.filter((p) => (!tag || p.tags.includes(tag)) && (!category || p.category === category));
   const [first, ...rest] = posts;
   const featured = !tag && first;
   const gridPosts = featured ? rest : posts;
-  const canonical = `${SITE.url}${tag ? tagUrl(tag) : '/'}`;
+  const canonical = `${SITE.url}${tag ? tagUrl(tag) : category ? categoryUrl(category) : '/'}`;
+  const label = tag ? `Tag · ${escapeHtml(tag)}` : section ? section.name : 'Blog';
+  const heading = tag ? `Posts tagged <em>${escapeHtml(tag)}</em>` : section ? `Notes on <em>${section.name}</em>` : SITE.heading;
+  const intro = section ? section.blurb : SITE.description;
 
   const main = `      <header class="blog-hero container">
-        <p class="section-label">${tag ? `Tag · ${escapeHtml(tag)}` : 'Blog'}</p>
-        <h1 class="section-heading">${tag ? `Posts tagged <em>${escapeHtml(tag)}</em>` : SITE.heading}</h1>
-        <p class="blog-intro">${escapeHtml(SITE.description)}</p>
+        <p class="section-label">${label}</p>
+        <h1 class="section-heading">${heading}</h1>
+        <p class="blog-intro">${escapeHtml(intro)}</p>
+        ${sectionNav(allPosts, category)}
         <div class="blog-toolbar">
           <label class="blog-search" hidden>
             <i class="fas fa-search" aria-hidden="true"></i>
             <input type="search" id="blog-search" placeholder="Search posts" aria-label="Search posts" autocomplete="off" />
             <kbd>/</kbd>
           </label>
-          ${tagFilter(allPosts, tag)}
+          ${tagFilter(category ? posts : allPosts, tag)}
         </div>
       </header>
 
@@ -434,11 +467,11 @@ ${posts.length ? '' : '        <p class="blog-empty">No posts yet. Check back so
       </section>`;
 
   return layout({
-    title: tag ? `Posts tagged “${tag}” — ${SITE.title}` : SITE.title,
-    description: SITE.description,
+    title: tag ? `Posts tagged “${tag}” — ${SITE.title}` : section ? `${section.name} — ${SITE.title}` : SITE.title,
+    description: intro,
     canonical,
     main,
-    jsonLd: tag
+    jsonLd: tag || category
       ? null
       : {
           '@context': 'https://schema.org',
@@ -493,7 +526,7 @@ ${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.i
       : '<span></span>';
 
   const main = `      <article class="post container">
-        <a class="post-back" href="/"><i class="fas fa-arrow-left" aria-hidden="true"></i> All posts</a>
+        <a class="post-back" href="${categoryUrl(post.category)}"><i class="fas fa-arrow-left" aria-hidden="true"></i> ${CATEGORIES[post.category].name}</a>
         <header class="post-header">
           ${tagPills(post.tags)}
           <h1 class="post-title">${escapeHtml(post.title)}</h1>
@@ -564,6 +597,7 @@ ${related.map((p) => postCard(p, { headingLevel: 3 })).join('\n')}
       datePublished: post.date,
       dateModified: post.updated || post.date,
       keywords: post.tags.join(', '),
+      articleSection: CATEGORIES[post.category].name,
       url,
       mainEntityOfPage: url,
       image: `${SITE.url}${post.cover || SITE.author.image}`,
@@ -592,6 +626,7 @@ function feed(posts) {
       <guid isPermaLink="true">${SITE.url}${postUrl(p)}</guid>
       <pubDate>${rfc822(p.date)}</pubDate>
       <description>${escapeHtml(p.description)}</description>
+      <category>${CATEGORIES[p.category].name}</category>
 ${p.tags.map((t) => `      <category>${escapeHtml(t)}</category>`).join('\n')}
       <content:encoded>${cdata(p.html)}</content:encoded>
     </item>`,
@@ -620,7 +655,11 @@ function build({ outDir = DEFAULT_OUT, includeDrafts = false, contentDir = CONTE
   files.set('index.html', listingPage(posts));
   files.set('404.html', notFoundPage(posts));
   files.set('feed.xml', feed(posts));
-  for (const post of posts) files.set(`${post.slug}/index.html`, postPage(post, posts));
+  for (const post of posts) files.set(`${post.category}/${post.slug}/index.html`, postPage(post, posts));
+  for (const category of Object.keys(CATEGORIES)) files.set(`${category}/index.html`, listingPage(posts, { category }));
+  // server.js 301s the pre-section URLs (/<slug>/) to /<category>/<slug>/.
+  const redirects = Object.fromEntries(posts.map((p) => [`/${p.slug}/`, postUrl(p)]));
+  files.set('redirects.json', JSON.stringify(redirects, null, 2) + '\n');
   const tags = [...new Set(posts.flatMap((p) => p.tags))];
   for (const tag of tags) files.set(`tags/${slugify(tag)}/index.html`, listingPage(posts, { tag }));
 
@@ -641,4 +680,4 @@ if (require.main === module) {
   console.log(`📝 Built ${posts.length} post(s), ${files.length} file(s) → ${path.relative(ROOT, outDir) || outDir}`);
 }
 
-module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, SITE };
+module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, SITE, CATEGORIES };

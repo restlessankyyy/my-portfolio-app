@@ -53,10 +53,20 @@ const { posts } = build({ outDir: tmpOut });
 
 test('reserved slugs are rejected', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-reserved-'));
-  fs.writeFileSync(path.join(dir, '2026-01-01-css.md'), '---\ntitle: x\ndate: 2026-01-01\ndescription: x\n---\nbody\n');
+  fs.writeFileSync(path.join(dir, '2026-01-01-css.md'), '---\ntitle: x\ndate: 2026-01-01\ndescription: x\ncategory: aws\n---\nbody\n');
   let err;
   try { build({ contentDir: dir, outDir: path.join(dir, 'out') }); } catch (e) { err = e; }
   assert(err && /reserved/.test(err.message), 'expected reserved slug error');
+});
+
+test('category is required and must be a known section', () => {
+  for (const [front, pattern] of [['', /needs "category"/], ['category: cooking\n', /must be one of/]]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-category-'));
+    fs.writeFileSync(path.join(dir, '2026-01-01-post.md'), `---\ntitle: x\ndate: 2026-01-01\ndescription: x\n${front}---\nbody\n`);
+    let err;
+    try { build({ contentDir: dir, outDir: path.join(dir, 'out') }); } catch (e) { err = e; }
+    assert(err && pattern.test(err.message), `expected ${pattern}, got ${err && err.message}`);
+  }
 });
 
 test('committed public/blog is up to date (run `npm run blog:build`)', () => {
@@ -134,7 +144,7 @@ test('feed lists every post with absolute links', () => {
   const feed = fs.readFileSync(path.join(tmpOut, 'feed.xml'), 'utf8');
   assert(feed.startsWith('<?xml'), 'not XML');
   assert((feed.match(/<item>/g) || []).length === posts.length, 'item count');
-  for (const p of posts) assert(feed.includes(`https://blog.ankitraj.cloud/${p.slug}/`), `missing ${p.slug}`);
+  for (const p of posts) assert(feed.includes(`https://blog.ankitraj.cloud/${p.category}/${p.slug}/`), `missing ${p.slug}`);
 });
 
 async function serverTests() {
@@ -145,19 +155,35 @@ async function serverTests() {
       ['blog host / lists posts', async () => {
         const r = await get('/');
         assert(r.status === 200, `status ${r.status}`);
-        for (const p of posts) assert(r.body.includes(`href="/${p.slug}/"`), `missing card for ${p.slug}`);
+        for (const p of posts) assert(r.body.includes(`href="/${p.category}/${p.slug}/"`), `missing card for ${p.slug}`);
+        for (const section of ['/aws/', '/azure/', '/gcp/', '/ai/', '/gen/']) assert(r.body.includes(`href="${section}"`), `no ${section} link`);
       }],
-      ['blog host /<slug>/ renders the post', async () => {
-        const r = await get(`/${posts[0].slug}/`);
+      ['blog host section pages list their posts', async () => {
+        for (const section of ['aws', 'azure', 'gcp', 'ai', 'gen']) {
+          const r = await get(`/${section}/`);
+          assert(r.status === 200, `/${section}/: status ${r.status}`);
+          assert(r.body.includes(`<link rel="canonical" href="https://blog.ankitraj.cloud/${section}/"`), `/${section}/ canonical`);
+          const inSection = posts.filter((p) => p.category === section);
+          if (inSection.length) inSection.forEach((p) => assert(r.body.includes(`href="/${section}/${p.slug}/"`), `${section} misses ${p.slug}`));
+          else assert(r.body.includes('No posts yet'), `/${section}/ should show the empty state`);
+        }
+      }],
+      ['blog host /<category>/<slug>/ renders the post', async () => {
+        const r = await get(`/${posts[0].category}/${posts[0].slug}/`);
         assert(r.status === 200, `status ${r.status}`);
         assert(r.body.includes('class="post-content prose"'), 'post body missing');
         assert(r.body.includes('"@type":"BlogPosting"'), 'structured data missing');
         assert(r.body.includes('id="author"'), 'author box missing');
-        assert(r.body.includes(`<link rel="canonical" href="https://blog.ankitraj.cloud/${posts[0].slug}/"`), 'canonical');
+        assert(r.body.includes(`<link rel="canonical" href="https://blog.ankitraj.cloud/${posts[0].category}/${posts[0].slug}/"`), 'canonical');
       }],
-      ['blog host /<slug> redirects to the trailing-slash URL without /blog', async () => {
-        const r = await get(`/${posts[0].slug}`);
-        assert(r.status === 301 && r.headers.location === `/${posts[0].slug}/`, `${r.status} ${r.headers.location}`);
+      ['blog host old /<slug>/ URLs redirect once to /<category>/<slug>/', async () => {
+        const p = posts[0];
+        for (const from of [`/${p.slug}/`, `/${p.slug}`]) {
+          const r = await get(from);
+          assert(r.status === 301 && r.headers.location === `/${p.category}/${p.slug}/`, `${from}: ${r.status} ${r.headers.location}`);
+        }
+        const r = await get(`/${p.category}/${p.slug}`);
+        assert(r.status === 301 && r.headers.location === `/${p.category}/${p.slug}/`, `no trailing-slash redirect: ${r.status} ${r.headers.location}`);
       }],
       ['blog host /feed.xml is served as XML', async () => {
         const r = await get('/feed.xml');
@@ -180,7 +206,8 @@ async function serverTests() {
         for (const [from, to] of [
           ['/blog', 'https://blog.ankitraj.cloud/'],
           ['/blog/', 'https://blog.ankitraj.cloud/'],
-          [`/blog/${posts[0].slug}/`, `https://blog.ankitraj.cloud/${posts[0].slug}/`],
+          [`/blog/${posts[0].slug}/`, `https://blog.ankitraj.cloud/${posts[0].category}/${posts[0].slug}/`],
+          ['/blog/aws/', 'https://blog.ankitraj.cloud/aws/'],
           ['/blog/feed.xml', 'https://blog.ankitraj.cloud/feed.xml'],
           ['/blog//evil.example/', 'https://blog.ankitraj.cloud//evil.example/'],
         ]) {

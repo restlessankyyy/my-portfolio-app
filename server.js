@@ -1,4 +1,5 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -33,9 +34,24 @@ const BLOG_HOSTS = ['blog.ankitraj.cloud', 'blog.localhost'];
 const BLOG_ORIGIN = 'https://blog.ankitraj.cloud';
 const SHARED_ASSET = /^\/(?:css|js|img|assets)\/|^\/favicon\.ico$/;
 
+// Posts moved from /<slug>/ to /<category>/<slug>/ (aws, azure, gcp, ai, gen).
+// scripts/build-blog.js writes the map; old URLs get one 301 to the new one.
+let BLOG_REDIRECTS = {};
+try {
+  BLOG_REDIRECTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'blog', 'redirects.json'), 'utf8'));
+} catch {
+  // No blog build: nothing to redirect.
+}
+const blogTarget = (p) => {
+  const key = p.endsWith('/') ? p : `${p}/`;
+  return Object.hasOwn(BLOG_REDIRECTS, key) ? BLOG_REDIRECTS[key] : null;
+};
+
 app.use((req, res, next) => {
   const host = req.hostname || '';
   if (BLOG_HOSTS.includes(host)) {
+    const moved = blogTarget(req.path);
+    if (moved) return res.redirect(301, moved);
     if (!SHARED_ASSET.test(req.path)) req.url = '/blog' + req.url;
     return next();
   }
@@ -44,7 +60,9 @@ app.use((req, res, next) => {
       ? `http://blog.localhost:${req.socket.localPort}`
       : BLOG_ORIGIN;
     // The origin is fixed, so the redirect cannot leave the blog host.
-    return res.redirect(301, origin + (req.originalUrl.slice(5) || '/'));
+    const rest = req.originalUrl.slice(5) || '/';
+    const moved = blogTarget(req.path.slice(5) || '/');
+    return res.redirect(301, origin + (moved || rest));
   }
   next();
 });

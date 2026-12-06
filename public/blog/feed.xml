@@ -9,10 +9,11 @@
     <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>AWS re:Invent 2026: the announcements I&#39;d actually act on</title>
-      <link>https://blog.ankitraj.cloud/aws-reinvent-2026-recap/</link>
-      <guid isPermaLink="true">https://blog.ankitraj.cloud/aws-reinvent-2026-recap/</guid>
+      <link>https://blog.ankitraj.cloud/aws/aws-reinvent-2026-recap/</link>
+      <guid isPermaLink="true">https://blog.ankitraj.cloud/aws/aws-reinvent-2026-recap/</guid>
       <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
       <description>Open-weights models on Bedrock, spend limits per IAM role, Graviton5 and Trainium3SR, guardrails for agents, and DuckDB inside Athena. My notes on what AWS shipped in Las Vegas and what I plan to try.</description>
+      <category>AWS</category>
       <category>aws</category>
       <category>reinvent</category>
       <category>ai</category>
