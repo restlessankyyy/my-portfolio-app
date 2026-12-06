@@ -49,6 +49,14 @@ The page is self-contained (inline SVG sprite, no external JS), so it works offl
   ```
 
   Use AWS Architecture Icons for AWS services, groups and resources, and Simple Icons brand marks on white tiles for everything else. Never draw an imitation of a vendor icon.
+- **README GIF.** GitHub never runs the page's script, so the README embeds a recording. Re-record it after every diagram change and commit the GIF and the static PNG:
+
+  ```bash
+  node .claude/skills/feature-release/scripts/record-gif.js --png docs/architecture.png   # GIF + static PNG
+  node .claude/skills/feature-release/scripts/record-gif.js --flows deploy --fps 10 /tmp/deploy.gif
+  ```
+
+  It drives the page with a virtual clock and writes only changed pixels per frame; keep the GIF under 5 MB.
 - **Verify.** Open the page in headless Chrome (Puppeteer is a dev dependency): no console errors, every flow animates, light and dark both read well, and labels don't collide.
 
 ## 3. Blog posts
