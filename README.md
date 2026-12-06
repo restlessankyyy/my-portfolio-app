@@ -171,6 +171,8 @@ claude mcp add --transport http portfolio-remote https://www.ankitraj.cloud/mcp 
 
 ## 📊 Architecture
 
+The full, animated diagram with official AWS icons, request and deploy flows, and per-component configuration is in [`docs/architecture.html`](docs/architecture.html) (open it in a browser). It is updated with every feature release; see [`.claude/skills/feature-release`](.claude/skills/feature-release/SKILL.md).
+
 ```mermaid
 flowchart LR
     USER([User]) --> CF[Cloudflare<br/>DNS + SSL]

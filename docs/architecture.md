@@ -1,5 +1,7 @@
 # System Architecture
 
+> **Interactive diagram:** open [`architecture.html`](architecture.html) in a browser for the animated architecture with official AWS icons, request and deploy flows, per-component configuration and review notes.
+
 ## Portfolio Infrastructure
 
 ```text
@@ -34,8 +36,8 @@
 | API Gateway | HTTP API v2 with CORS |
 | ACM Certificate | SSL for custom domain |
 | SES | Email with DKIM verification |
-| S3 | Static assets + Terraform state |
-| CloudWatch | Logs (14-day retention) + metrics |
+| S3 | Terraform state (the provisioned assets bucket is unused; see review notes in `architecture.html`) |
+| CloudWatch | Logs (1-day retention, `log_retention_days`) + API Gateway access logs |
 
 ## Cloudflare
 
