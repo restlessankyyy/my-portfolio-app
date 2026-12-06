@@ -113,6 +113,11 @@
         text-transform: uppercase;
       }
 
+      .header-links {
+        display: flex;
+        gap: 2rem;
+      }
+
       .nav-link {
         font-size: 0.75rem;
         letter-spacing: 0.2em;
@@ -497,7 +502,10 @@
     <!-- Header -->
     <header>
       <div class="logo">ankitraj.cloud</div>
-      <a href="https://profile.ankitraj.cloud" class="nav-link" data-hover>Portfolio ↗</a>
+      <nav class="header-links">
+        <a href="/blog/" class="nav-link" data-hover>Blog</a>
+        <a href="https://profile.ankitraj.cloud" class="nav-link" data-hover>Portfolio ↗</a>
+      </nav>
     </header>
 
     <!-- Hero -->
@@ -543,6 +551,12 @@
         <span class="link-name">Portfolio</span>
         <span class="link-desc">Full profile & projects</span>
         <span class="link-arrow">↗</span>
+      </a>
+
+      <a href="/blog/" class="link-row" data-hover data-reveal-row>
+        <span class="link-name">Blog</span>
+        <span class="link-desc">Notes on cloud, platforms & AI</span>
+        <span class="link-arrow">→</span>
       </a>
 
       <a href="https://github.com/restlessankyyy" class="link-row" data-hover data-reveal-row target="_blank" rel="noopener">
