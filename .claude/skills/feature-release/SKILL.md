@@ -74,5 +74,5 @@ If the feature adds or changes a post in `content/blog/`, load the `humanizer:hu
   gh release list --repo restlessankyyy/my-portfolio-app --limit 3
   ```
 
-  If the deploy failed, fix it first. Dispatch `release.yml` by hand only when the automatic run was skipped.
+  Never release before deployment. `release.yml` checks the triggering pipeline run's own **Deploy** and **Smoke Tests** jobs and cuts nothing unless both succeeded, so a docs-only, cancelled or superseded run produces no release. If the deploy failed, fix it and let the next deploy release. Dispatch `release.yml` by hand only when a deployed commit was skipped; it refuses a commit whose pipeline run on `main` did not deploy and pass smoke tests.
 - In the release notes, link `docs/architecture.html` whenever the diagram changed.

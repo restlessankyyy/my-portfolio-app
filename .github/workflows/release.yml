@@ -10,6 +10,11 @@ name: 🏷️ Release
 # only bot commits landed since the last release; major when a human commit
 # is marked breaking (type!: or BREAKING CHANGE), otherwise minor.
 #
+# Never before deployment: a pipeline run can succeed with Deploy skipped
+# (docs-only changes, cancelled or superseded runs), so the release job
+# checks that run's own Deploy and Smoke Tests jobs both succeeded. Manual
+# releases must target a commit whose pipeline run did the same.
+#
 # Creates the tag and a GitHub Release with generated notes; no commits are
 # pushed, so branch protection on main is unaffected.
 
@@ -37,6 +42,7 @@ on:
 
 permissions:
   contents: write
+  actions: read # read the pipeline run's jobs for the deployment gate
 
 # Two releases computed at once would pick the same tag.
 concurrency:
@@ -59,7 +65,42 @@ jobs:
           echo "::error::Releases can only be created from main (got ${GITHUB_REF})"
           exit 1
 
+      - name: 🚦 Require a successful deployment
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            # Manual release: find the pipeline run that deployed this commit.
+            RUN_ID=$(gh run list --repo "$REPO" --workflow ci-cd.yml --branch main --event push \
+              --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+
+          DEPLOY=none
+          SMOKE=none
+          if [ -n "$RUN_ID" ]; then
+            JOBS=$(gh api "repos/${REPO}/actions/runs/${RUN_ID}/jobs?per_page=100" --jq '.jobs')
+            DEPLOY=$(jq -r '[.[] | select(.name | endswith("Deploy"))][0].conclusion // "none"' <<<"$JOBS")
+            SMOKE=$(jq -r '[.[] | select(.name | endswith("Smoke Tests"))][0].conclusion // "none"' <<<"$JOBS")
+          fi
+          echo "Pipeline run ${RUN_ID:-none} for ${SHA::8}: Deploy=${DEPLOY}, Smoke Tests=${SMOKE}"
+
+          if [ "$DEPLOY" = "success" ] && [ "$SMOKE" = "success" ]; then
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "::error::${SHA::8} has not been deployed and smoke-tested on main; deploy it before releasing"
+            exit 1
+          else
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No release: Deploy=${DEPLOY}, Smoke Tests=${SMOKE} for ${SHA::8}"
+          fi
+
       - name: 📥 Checkout Repository
+        if: steps.gate.outputs.deployed == 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -67,6 +108,7 @@ jobs:
 
       - name: 🔢 Compute Version
         id: version
+        if: steps.gate.outputs.deployed == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TYPE: ${{ inputs.release_type }}
