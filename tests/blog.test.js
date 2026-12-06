@@ -35,10 +35,11 @@ function listFiles(dir, base = dir) {
   });
 }
 
-function get(urlPath) {
+// host: the Host header to send (the blog is served on blog.ankitraj.cloud).
+function get(urlPath, host = 'blog.ankitraj.cloud') {
   return new Promise((resolve, reject) => {
     http
-      .get({ host: 'localhost', port: PORT, path: urlPath }, (res) => {
+      .get({ host: 'localhost', port: PORT, path: urlPath, headers: { host } }, (res) => {
         let body = '';
         res.on('data', (c) => (body += c));
         res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
@@ -49,6 +50,14 @@ function get(urlPath) {
 
 const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-test-'));
 const { posts } = build({ outDir: tmpOut });
+
+test('reserved slugs are rejected', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-reserved-'));
+  fs.writeFileSync(path.join(dir, '2026-01-01-css.md'), '---\ntitle: x\ndate: 2026-01-01\ndescription: x\n---\nbody\n');
+  let err;
+  try { build({ contentDir: dir, outDir: path.join(dir, 'out') }); } catch (e) { err = e; }
+  assert(err && /reserved/.test(err.message), 'expected reserved slug error');
+});
 
 test('committed public/blog is up to date (run `npm run blog:build`)', () => {
   const expected = listFiles(tmpOut).sort();
@@ -125,7 +134,7 @@ test('feed lists every post with absolute links', () => {
   const feed = fs.readFileSync(path.join(tmpOut, 'feed.xml'), 'utf8');
   assert(feed.startsWith('<?xml'), 'not XML');
   assert((feed.match(/<item>/g) || []).length === posts.length, 'item count');
-  for (const p of posts) assert(feed.includes(`https://ankitraj.cloud/blog/${p.slug}/`), `missing ${p.slug}`);
+  for (const p of posts) assert(feed.includes(`https://blog.ankitraj.cloud/${p.slug}/`), `missing ${p.slug}`);
 });
 
 async function serverTests() {
@@ -133,30 +142,63 @@ async function serverTests() {
   await new Promise((r) => server.once('listening', r));
   try {
     const checks = [
-      ['GET /blog/ lists posts', async () => {
-        const r = await get('/blog/');
+      ['blog host / lists posts', async () => {
+        const r = await get('/');
         assert(r.status === 200, `status ${r.status}`);
-        for (const p of posts) assert(r.body.includes(`href="/blog/${p.slug}/"`), `missing card for ${p.slug}`);
+        for (const p of posts) assert(r.body.includes(`href="/${p.slug}/"`), `missing card for ${p.slug}`);
       }],
-      ['GET /blog/<slug>/ renders the post', async () => {
-        const r = await get(`/blog/${posts[0].slug}/`);
+      ['blog host /<slug>/ renders the post', async () => {
+        const r = await get(`/${posts[0].slug}/`);
         assert(r.status === 200, `status ${r.status}`);
         assert(r.body.includes('class="post-content prose"'), 'post body missing');
         assert(r.body.includes('"@type":"BlogPosting"'), 'structured data missing');
         assert(r.body.includes('id="author"'), 'author box missing');
+        assert(r.body.includes(`<link rel="canonical" href="https://blog.ankitraj.cloud/${posts[0].slug}/"`), 'canonical');
       }],
-      ['GET /blog/feed.xml is served as XML', async () => {
-        const r = await get('/blog/feed.xml');
+      ['blog host /<slug> redirects to the trailing-slash URL without /blog', async () => {
+        const r = await get(`/${posts[0].slug}`);
+        assert(r.status === 301 && r.headers.location === `/${posts[0].slug}/`, `${r.status} ${r.headers.location}`);
+      }],
+      ['blog host /feed.xml is served as XML', async () => {
+        const r = await get('/feed.xml');
         assert(r.status === 200 && /xml/.test(r.headers['content-type']), `${r.status} ${r.headers['content-type']}`);
       }],
-      ['unknown /blog/* URL returns 404', async () => {
-        const r = await get('/blog/does-not-exist/');
-        assert(r.status === 404, `status ${r.status}`);
-        assert(r.body.includes('Browse all posts'), 'not the blog 404 page');
+      ['blog host serves shared assets from the site root', async () => {
+        for (const asset of ['/css/blog.css', '/js/blog.js', '/favicon.ico']) {
+          const r = await get(asset);
+          assert(r.status === 200, `${asset}: ${r.status}`);
+        }
       }],
-      ['portfolio nav links to the blog', async () => {
-        const r = await get('/');
-        assert(r.body.includes('href="/blog/"'), 'no Blog link');
+      ['blog host unknown URL returns the blog 404', async () => {
+        for (const u of ['/does-not-exist/', '/index.html/../../server.js', '/..%2fserver.js', '/health']) {
+          const r = await get(u);
+          assert(r.status === 404, `${u}: status ${r.status}`);
+          assert(r.body.includes('Browse all posts'), `${u}: not the blog 404 page`);
+        }
+      }],
+      ['www /blog/* redirects permanently to the blog host', async () => {
+        for (const [from, to] of [
+          ['/blog', 'https://blog.ankitraj.cloud/'],
+          ['/blog/', 'https://blog.ankitraj.cloud/'],
+          [`/blog/${posts[0].slug}/`, `https://blog.ankitraj.cloud/${posts[0].slug}/`],
+          ['/blog/feed.xml', 'https://blog.ankitraj.cloud/feed.xml'],
+          ['/blog//evil.example/', 'https://blog.ankitraj.cloud//evil.example/'],
+        ]) {
+          const r = await get(from, 'www.ankitraj.cloud');
+          assert(r.status === 301 && r.headers.location === to, `${from}: ${r.status} ${r.headers.location}`);
+        }
+      }],
+      ['localhost /blog/ redirects to blog.localhost', async () => {
+        const r = await get('/blog/', 'localhost');
+        assert(r.status === 301 && r.headers.location === `http://blog.localhost:${PORT}/`, `${r.status} ${r.headers.location}`);
+      }],
+      ['/blogroll is not treated as the blog', async () => {
+        const r = await get('/blogroll', 'profile.ankitraj.cloud');
+        assert(r.status === 200, `status ${r.status}`);
+      }],
+      ['portfolio nav links to the blog subdomain', async () => {
+        const r = await get('/', 'profile.ankitraj.cloud');
+        assert(r.body.includes('href="https://blog.ankitraj.cloud/"'), 'no Blog link');
       }],
     ];
     for (const [name, fn] of checks) test(name, fn);

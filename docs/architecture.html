@@ -17,7 +17,7 @@
   --bg:light-dark(#ffffff,#0e1217);--panel:light-dark(#f6f8fa,#151b23);--ink:light-dark(#16191f,#e6e9ee);
   --muted:light-dark(#5f6b7a,#9aa5b4);--line:light-dark(#c9d1d9,#3a4452);--edge:light-dark(#8b96a5,#6b7686);
   --aws:light-dark(#232f3e,#a3afbf);--region:#00a4a6;--cf:#f38020;--gh:light-dark(#57606a,#8b949e);--saas:light-dark(#7d8590,#7d8590);
-  --page:#ed7100;--contact:#dd344c;--mcp:#8c4fff;--green:#01a88d;--deploy:#2088ff}
+  --page:#ed7100;--contact:#dd344c;--mcp:#8c4fff;--green:#01a88d;--deploy:#2088ff;--blog:#e7157b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
@@ -155,12 +155,13 @@ a{color:var(--deploy)}
   <section class="card" style="margin-top:20px">
     <h2>Review notes</h2>
     <ol class="notes">
+      <li><b>profile and blog skip the Cloudflare edge.</b> Their records are DNS only, so they get no Cloudflare WAF, DDoS mitigation or caching, and the API Gateway custom domain is reached directly. Proxying them with SSL mode Full (strict) would put all three hostnames behind the same edge. See <code>docs/adr/0001-blog-subdomain.md</code>.</li>
       <li><b>Unused public-capable S3 bucket.</b> <code>portfolio_assets</code> has website hosting on and all four public access block settings off, but nothing on the request path reads from it. Remove it, or turn the public access block back on.</li>
       <li><b>CORS is open.</b> The portfolio HTTP API allows any origin and any method. Limit <code>allow_origins</code> to the site's own domains.</li>
       <li><b>Green Room bypasses the edge if called directly.</b> Its default <code>execute-api</code> endpoint is publicly reachable, so Cloudflare's protections apply only to traffic that arrives through <code>meet.ankitraj.cloud</code>.</li>
       <li><b>No edge caching yet.</b> <code>enable_cache_rule</code> is false, so every page view invokes Lambda. Caching static HTML at Cloudflare would cut requests and latency; the API token needs the Cache Rules permission.</li>
       <li><b>Both functions run on x86_64.</b> Graviton (<code>arm64</code>) has a lower price per GB-second and suits this Express workload.</li>
-      <li><b>Docs drift fixed here.</b> <code>docs/architecture.md</code> said 14-day log retention; Terraform sets 1 day.</li>
+      <li><b>Docs drift fixed here.</b> <code>docs/architecture.md</code> said 14-day log retention; Terraform sets 1 day. Earlier versions of this diagram also sent profile.ankitraj.cloud through the Cloudflare proxy; it resolves straight to API Gateway.</li>
     </ol>
   </section>
 
@@ -177,13 +178,19 @@ a{color:var(--deploy)}
 {
 const FLOWS = [
   {id:'page-view', name:'Page view', c:'--page', steps:[
-    ['vis_cf','A visitor opens www or profile.ankitraj.cloud. Cloudflare answers DNS and terminates TLS (1.2+, Full SSL, HTTPS forced).'],
+    ['vis_cf','A visitor opens www.ankitraj.cloud. The record is proxied, so Cloudflare terminates TLS (1.2+, Full SSL, HTTPS forced).'],
     ['cf_api','Cloudflare proxies the request to the API Gateway regional custom domain, which presents the ACM wildcard certificate.'],
     ['api_lambda','The HTTP API catch-all routes invoke the Express app on Lambda (AWS_PROXY).'],
-    ['lambda_cw','Lambda serves the page or blog post from its bundled static files and writes logs to CloudWatch.'],
+    ['lambda_cw','Lambda serves the landing page from its bundled static files and writes logs to CloudWatch.'],
     ['api_lambda','The response returns through API Gateway…',1],
     ['cf_api','…and Cloudflare…',1],
     ['vis_cf','…to the browser.',1]], also:['acm_api']},
+  {id:'blog', name:'Blog', c:'--blog', steps:[
+    ['vis_api','A reader opens blog.ankitraj.cloud. Its CNAME is DNS only, so the browser connects straight to the API Gateway custom domain, which presents the ACM wildcard certificate. profile.ankitraj.cloud works the same way.'],
+    ['api_lambda','The HTTP API invokes the Express app on Lambda.'],
+    ['lambda_cw','Express maps the blog host onto the prebuilt pages in public/blog/ and logs to CloudWatch. Old www…/blog/* links get a 301 to the same path here.'],
+    ['api_lambda','The page returns through API Gateway…',1],
+    ['vis_api','…to the browser, without passing the Cloudflare proxy.',1]], also:['acm_api']},
   {id:'contact', name:'Contact form', c:'--contact', steps:[
     ['vis_emailjs','The contact form sends through the EmailJS SDK straight from the browser. This is the primary path.'],
     ['emailjs_inbox','EmailJS delivers the message to the owner.'],
@@ -193,7 +200,7 @@ const FLOWS = [
     ['lambda_ses','Lambda calls ses:SendEmail with its execution role.'],
     ['ses_inbox','SES delivers the message to the owner’s inbox.']]},
   {id:'mcp', name:'MCP agent', c:'--mcp', steps:[
-    ['agent_cf','An AI agent POSTs a JSON-RPC request to profile.ankitraj.cloud/mcp.'],
+    ['agent_cf','An AI agent POSTs a JSON-RPC request to www.ankitraj.cloud/mcp.'],
     ['cf_api','Cloudflare proxies it to API Gateway.'],
     ['api_lambda','Lambda runs the MCP server (rate-limited) and answers from the candidate profile.'],
     ['api_lambda','The tool result returns…',1],
@@ -220,13 +227,13 @@ const FLOWS = [
 ];
 
 const NODES = [
-  ['visitor','user',100,150,'Visitors','web browser','Open www.ankitraj.cloud (landing page and blog) and profile.ankitraj.cloud (portfolio).'],
+  ['visitor','user',100,150,'Visitors','web browser','Open www.ankitraj.cloud (landing page) through the Cloudflare proxy, and profile.ankitraj.cloud (portfolio) and blog.ankitraj.cloud (blog), whose DNS-only records point straight at API Gateway.'],
   ['candidate','user',100,340,'Green Room user','web browser','Uses the interview-practice app at meet.ankitraj.cloud. Recordings and history stay in the browser (IndexedDB, localStorage).'],
   ['agent','mcp',100,500,'AI agents','MCP clients','Call the Model Context Protocol endpoint at /mcp to query the candidate profile as tools.'],
-  ['cfproxy','cloudflare',300,150,'Cloudflare proxy','DNS · TLS 1.2+','Proxied DNS for ankitraj.cloud. SSL mode Full, Always Use HTTPS, minimum TLS 1.2, TLS 1.3 on. The root redirects to www with a page rule. The edge HTML cache rule exists but is disabled.'],
+  ['cfproxy','cloudflare',300,150,'Cloudflare proxy','DNS · TLS 1.2+','DNS for ankitraj.cloud. The apex and www are proxied; profile and blog are DNS-only CNAMEs to their API Gateway custom domains. SSL mode Full, Always Use HTTPS, minimum TLS 1.2, TLS 1.3 on. The root redirects to www with a page rule. The edge HTML cache rule exists but is disabled.'],
   ['cfworker','workers',300,340,'Edge Worker','greenroom-edge-proxy','Runs on meet.ankitraj.cloud/* and forwards to the execute-api hostname. API Gateway rejects foreign Host headers, and the Free plan cannot override the origin Host header.'],
-  ['apigw','apigw',600,150,'API Gateway','HTTP API · portfolio','HTTP API (v2) with ANY / and ANY /{proxy+} routes to Lambda, regional custom domains with the TLS_1_2 policy, and access logs to CloudWatch. CORS currently allows any origin.'],
-  ['lambda','lambda',810,150,'Lambda','portfolio · Node.js 24','Express via @vendia/serverless-express. nodejs24.x, 512 MB, 30 s timeout, x86_64. Serves the portfolio, landing page and blog as static files, plus /api/contact, /mcp and /health.'],
+  ['apigw','apigw',600,150,'API Gateway','HTTP API · portfolio','HTTP API (v2) with ANY / and ANY /{proxy+} routes to Lambda, regional custom domains for www, profile and blog with the TLS_1_2 policy, and access logs to CloudWatch. CORS currently allows any origin.'],
+  ['lambda','lambda',810,150,'Lambda','portfolio · Node.js 24','Express via @vendia/serverless-express. nodejs24.x, 512 MB, 30 s timeout, x86_64. Serves the portfolio and landing page as static files, the blog at the root of blog.ankitraj.cloud (from public/blog/, with /blog/* on other hosts redirected there), plus /api/contact, /mcp and /health.'],
   ['ses','ses',1020,150,'Amazon SES','contact email','Fallback delivery for the contact form, called with ses:SendEmail from the portfolio Lambda role.'],
   ['s3assets','s3',1230,150,'S3 bucket','assets · unused','portfolio-ankit-assets-*: website hosting enabled and public access block disabled. Not used by any request path. See review notes.',1],
   ['apigwgr','apigw',600,340,'API Gateway','HTTP API · Green Room','Separate HTTP API for Green Room, reached through its default execute-api endpoint, with no custom domain or ACM certificate.'],
@@ -234,7 +241,7 @@ const NODES = [
   ['cw','cw',1020,340,'CloudWatch Logs','1-day retention','Lambda log groups and API Gateway access logs. retention_in_days is 1 to keep ingestion and storage cost near zero.'],
   ['s3state','s3',1230,340,'Amazon S3','Terraform state','portfolio-ankit-terraform-state: versioned, encrypted, public access blocked. Holds the AWS and Cloudflare state files.'],
   ['ddb','ddb',1410,340,'DynamoDB','state lock','portfolio-ankit-terraform-locks: lock table for Terraform state.'],
-  ['acm','acm',600,500,'ACM','*.ankitraj.cloud','Wildcard certificate in eu-north-1 for the API Gateway custom domains, DNS-validated through a Cloudflare CNAME.'],
+  ['acm','acm',600,500,'ACM','*.ankitraj.cloud','Wildcard certificate in eu-north-1, presented directly to browsers by the DNS-only profile and blog custom domains. DNS-validated through a Cloudflare CNAME.'],
   ['iamexec','iam',810,500,'IAM','execution roles','Lambda execution roles with AWSLambdaBasicExecutionRole for logging, plus an inline ses:SendEmail and SendRawEmail policy on the portfolio role.'],
   ['budgets','budgets',1020,500,'AWS Budgets','$5 / month','Monthly cost budget of USD 5. Emails at 80% and 100% of actual spend, and at 100% of forecast.'],
   ['iamdeploy','iam',1230,500,'IAM role','GitHub OIDC deploy','Trusted by the GitHub OIDC provider for this repository only. Lambda permissions are scoped to portfolio-ankit-* functions.'],
@@ -261,6 +268,7 @@ const EDGES = [
   ['ses_inbox','M1050 166 H1080 V134 H1580 V166 H1600','email',1330,128],
   ['vis_emailjs','M100 148 V40 H1680 V348 H1660','EmailJS SDK',900,33,1],
   ['emailjs_inbox','M1630 318 V252','',0,0,1],
+  ['vis_api','M128 192 H160 V276 H545 V164 H570','DNS only · profile, blog',352,270],
   ['agent_cf','M128 528 H240 V192 H270','POST /mcp',184,520],
   ['cand_worker','M128 368 H270','meet.ankitraj.cloud',199,360],
   ['worker_api','M330 368 H570','execute-api host',450,360],
@@ -302,7 +310,7 @@ EDGES.forEach(([id]) => { edgeEls[id] = $('#e-' + id); labelEls[id] = $('#l-' + 
 NODES.forEach(([id]) => { nodeEls[id] = $('#n-' + id); });
 
 // Which nodes each edge touches, for highlighting a flow.
-const ENDS = {vis_cf:['visitor','cfproxy'],cf_api:['cfproxy','apigw'],api_lambda:['apigw','lambda'],lambda_cw:['lambda','cw'],lambda_ses:['lambda','ses'],ses_inbox:['ses','inbox'],vis_emailjs:['visitor','emailjs'],emailjs_inbox:['emailjs','inbox'],agent_cf:['agent','cfproxy'],cand_worker:['candidate','cfworker'],worker_api:['cfworker','apigwgr'],api_lambdagr:['apigwgr','lambdagr'],lambdagr_cw:['lambdagr','cw'],cand_gemini:['candidate','gemini'],acm_api:['acm','apigw'],dev_repo:['dev','repo'],repo_actions:['repo','actions'],actions_sts:['actions','sts'],sts_role:['sts','iamdeploy'],actions_tf:['actions','tf'],tf_state:['tf','s3state'],tf_lock:['s3state','ddb'],tf_region:['tf','lambda','lambdagr','apigw','apigwgr'],tf_cf:['tf','cfproxy'],actions_llm:['actions','llm'],llm_pdf:['llm','pdf']};
+const ENDS = {vis_cf:['visitor','cfproxy'],vis_api:['visitor','apigw'],cf_api:['cfproxy','apigw'],api_lambda:['apigw','lambda'],lambda_cw:['lambda','cw'],lambda_ses:['lambda','ses'],ses_inbox:['ses','inbox'],vis_emailjs:['visitor','emailjs'],emailjs_inbox:['emailjs','inbox'],agent_cf:['agent','cfproxy'],cand_worker:['candidate','cfworker'],worker_api:['cfworker','apigwgr'],api_lambdagr:['apigwgr','lambdagr'],lambdagr_cw:['lambdagr','cw'],cand_gemini:['candidate','gemini'],acm_api:['acm','apigw'],dev_repo:['dev','repo'],repo_actions:['repo','actions'],actions_sts:['actions','sts'],sts_role:['sts','iamdeploy'],actions_tf:['actions','tf'],tf_state:['tf','s3state'],tf_lock:['s3state','ddb'],tf_region:['tf','lambda','lambdagr','apigw','apigwgr'],tf_cf:['tf','cfproxy'],actions_llm:['actions','llm'],llm_pdf:['llm','pdf']};
 
 // Flow buttons and legend
 $('#flowbtns').innerHTML = FLOWS.map((f) => `<button type="button" data-flow="${f.id}" style="--c:var(${f.c})" aria-pressed="false"><i class="dot"></i>${f.name}</button>`).join('');

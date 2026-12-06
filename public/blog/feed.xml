@@ -2,15 +2,15 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>Blog — Ankit Raj</title>
-    <link>https://ankitraj.cloud/blog/</link>
+    <link>https://blog.ankitraj.cloud/</link>
     <description>Hands-on notes on cloud architecture, AWS, Azure, platform engineering and AI, from building and running real systems.</description>
     <language>en</language>
-    <atom:link href="https://ankitraj.cloud/blog/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://blog.ankitraj.cloud/feed.xml" rel="self" type="application/rss+xml" />
     <lastBuildDate>Sun, 06 Dec 2026 00:00:00 GMT</lastBuildDate>
     <item>
       <title>AWS re:Invent 2026: the announcements I&#39;d actually act on</title>
-      <link>https://ankitraj.cloud/blog/aws-reinvent-2026-recap/</link>
-      <guid isPermaLink="true">https://ankitraj.cloud/blog/aws-reinvent-2026-recap/</guid>
+      <link>https://blog.ankitraj.cloud/aws-reinvent-2026-recap/</link>
+      <guid isPermaLink="true">https://blog.ankitraj.cloud/aws-reinvent-2026-recap/</guid>
       <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
       <description>Open-weights models on Bedrock, spend limits per IAM role, Graviton5 and Trainium3SR, guardrails for agents, and DuckDB inside Athena. My notes on what AWS shipped in Las Vegas and what I plan to try.</description>
       <category>aws</category>

@@ -66,6 +66,12 @@ variable "profile_domain_target" {
   default     = ""
 }
 
+variable "blog_domain_target" {
+  description = "AWS API Gateway custom domain target for blog.ankitraj.cloud"
+  type        = string
+  default     = ""
+}
+
 variable "acm_validation_name" {
   description = "ACM certificate validation CNAME name"
   type        = string
@@ -173,6 +179,18 @@ resource "cloudflare_record" "profile" {
   ttl     = 1     # Auto
   proxied = false # DNS only - AWS ACM handles SSL
   comment = "Profile subdomain to AWS API Gateway Custom Domain"
+}
+
+# DNS Record - Blog subdomain to AWS API Gateway Custom Domain
+resource "cloudflare_record" "blog" {
+  count   = var.blog_domain_target != "" ? 1 : 0
+  zone_id = var.cloudflare_zone_id
+  name    = "blog"
+  content = var.blog_domain_target
+  type    = "CNAME"
+  ttl     = 1     # Auto
+  proxied = false # DNS only - AWS ACM (*.ankitraj.cloud) handles SSL, same as profile
+  comment = "Blog subdomain to AWS API Gateway Custom Domain"
 }
 
 # ==================== AWS SES DKIM Records ====================
@@ -349,4 +367,9 @@ output "www_record" {
 output "profile_record" {
   description = "Profile subdomain CNAME record"
   value       = var.profile_domain_target != "" ? cloudflare_record.profile[0].hostname : null
+}
+
+output "blog_record" {
+  description = "Blog subdomain CNAME record"
+  value       = var.blog_domain_target != "" ? cloudflare_record.blog[0].hostname : null
 }

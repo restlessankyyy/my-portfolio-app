@@ -1,6 +1,6 @@
 ---
 name: feature-release
-description: Ship a new feature (feat) in my-portfolio-app end to end - OWASP Top 10 pass before the PR, update the animated architecture diagram (docs/architecture.html) with official cloud icons, humanizer pass on any blog post, then confirm the automatic CalVer release after merge. Use when building, raising a PR for, merging or releasing a feat change.
+description: Ship a new feature (feat) in my-portfolio-app end to end - OWASP Top 10 pass before the PR, update the animated architecture diagram (docs/architecture.html, README GIF) with official cloud icons and write a design ADR in docs/adr, humanizer pass on any blog post, then confirm the automatic CalVer release after merge. Use when building, raising a PR for, merging or releasing a feat change.
 ---
 
 # Feature release
@@ -29,6 +29,8 @@ Also grep the diff for secrets (`AKIA`, `-----BEGIN`, `token`, `password`). Add 
 ## 2. Animated architecture diagram
 
 If the feature changes what runs, where it runs, or how requests or deploys flow (a new route, service, AWS resource, Cloudflare rule, workflow or third-party call), update [`docs/architecture.html`](../../../docs/architecture.html) in the same PR.
+
+In the same PR, write a design ADR in [`docs/adr/`](../../../docs/adr/README.md): the next number, the headings from ADR 0001 (Status, Date, Context, Decision, Consequences, Alternatives considered), and a row in the index. Base it on the code and a live `terraform plan`, and write it with the `humanizer:humanizer` rules. Also update the hostname and resource tables in `docs/architecture.md`.
 
 The page is self-contained (inline SVG sprite, no external JS), so it works offline and under a strict CSP. To change it:
 

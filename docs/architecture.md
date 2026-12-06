@@ -42,8 +42,21 @@
 ## Cloudflare
 
 - **DNS** — A, CNAME, TXT records
-- **SSL** — Full (strict) mode
+- **SSL** — Full mode (`ssl = "full"` in `terraform/cloudflare`)
 - **Page Rules** — Root domain → www redirect
+
+## Hostnames
+
+All three web hostnames reach the same HTTP API and Lambda. Express picks the content by `Host` header.
+
+| Hostname | Cloudflare record | TLS terminated by | Serves |
+|----------|-------------------|-------------------|--------|
+| `www.ankitraj.cloud` (apex redirects here) | CNAME, proxied | Cloudflare, then the API Gateway custom domain | Landing page, `/api/contact`, `/mcp` |
+| `profile.ankitraj.cloud` | CNAME, DNS only | API Gateway custom domain (ACM `*.ankitraj.cloud`) | Portfolio SPA, `/mcp` |
+| `blog.ankitraj.cloud` | CNAME, DNS only | API Gateway custom domain (ACM `*.ankitraj.cloud`) | Blog: `public/blog/` served at the root |
+| `meet.ankitraj.cloud` | Proxied, Worker route | Cloudflare | Green Room, via the `greenroom-edge-proxy` Worker |
+
+On any host other than `blog`, `/blog` and `/blog/*` return a 301 to the same path on `blog.ankitraj.cloud`, so links to the old URLs keep working. The decision is recorded in [ADR 0001](adr/0001-blog-subdomain.md).
 
 ## Terraform Remote State
 
@@ -93,7 +106,7 @@ See [cicd.md](cicd.md) for the full stage-by-stage reference.
 - **npm overrides** — pinned `fast-xml-parser >=5.3.8` to patch CVEs.
 - **IAM** — least-privilege roles for Lambda and deploy.
 - **API Gateway** — request throttling configured.
-- **HTTPS** — full strict SSL via Cloudflare.
+- **HTTPS** — TLS 1.2+ everywhere: Cloudflare (SSL mode Full) for www, the ACM wildcard certificate on API Gateway for profile and blog.
 
 ## Agentic Resume Pipeline
 

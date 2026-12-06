@@ -23,6 +23,32 @@ const pageLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// ── Blog subdomain ──
+// blog.ankitraj.cloud serves the generated public/blog/ tree at its root, so
+// /<slug>/ maps to public/blog/<slug>/. Shared assets keep their root paths
+// (keep in sync with RESERVED_SLUGS in scripts/build-blog.js). Locally, use
+// http://blog.localhost:3000 (browsers resolve *.localhost to loopback).
+// Every other host answers /blog and /blog/* with a permanent redirect.
+const BLOG_HOSTS = ['blog.ankitraj.cloud', 'blog.localhost'];
+const BLOG_ORIGIN = 'https://blog.ankitraj.cloud';
+const SHARED_ASSET = /^\/(?:css|js|img|assets)\/|^\/favicon\.ico$/;
+
+app.use((req, res, next) => {
+  const host = req.hostname || '';
+  if (BLOG_HOSTS.includes(host)) {
+    if (!SHARED_ASSET.test(req.path)) req.url = '/blog' + req.url;
+    return next();
+  }
+  if (req.path === '/blog' || req.path.startsWith('/blog/')) {
+    const origin = host === 'localhost' || host === '127.0.0.1'
+      ? `http://blog.localhost:${req.socket.localPort}`
+      : BLOG_ORIGIN;
+    // The origin is fixed, so the redirect cannot leave the blog host.
+    return res.redirect(301, origin + (req.originalUrl.slice(5) || '/'));
+  }
+  next();
+});
+
 // Root domain landing page: ankitraj.cloud / www.ankitraj.cloud
 // profile.ankitraj.cloud serves the full portfolio via static + SPA catch-all below
 const ROOT_HOSTS = ['ankitraj.cloud', 'www.ankitraj.cloud'];
@@ -240,8 +266,8 @@ app.all('/mcp', mcpLimiter, (req, res) => {
   });
 });
 
-// Unknown blog URLs get a real 404 instead of the portfolio SPA shell.
-// Existing posts are static files and are served by express.static above.
+// Unknown blog URLs (rewritten to /blog/* by the blog-host middleware) get a
+// real 404 instead of the portfolio SPA shell. Posts are served by express.static.
 app.get('/blog/*', pageLimiter, (req, res) => {
   res.status(404).sendFile(path.join(__dirname, 'public', 'blog', '404.html'));
 });

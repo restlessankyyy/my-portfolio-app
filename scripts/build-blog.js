@@ -10,7 +10,11 @@
  *   public/blog/<slug>/index.html     one post
  *   public/blog/tags/<tag>/index.html posts with that tag
  *   public/blog/feed.xml              RSS 2.0 feed
- *   public/blog/404.html              unknown /blog/* URLs
+ *   public/blog/404.html              unknown blog URLs
+ *
+ * The blog is served at the root of https://blog.ankitraj.cloud (server.js maps
+ * that host onto public/blog/), so page URLs have no /blog prefix. Shared
+ * assets (/css, /js, /img, /assets, /favicon.ico) stay at the site root.
  *
  * The output is committed, and tests/blog.test.js fails if it is stale, so
  * run `npm run blog:build` after editing a post.
@@ -51,8 +55,12 @@ const CONTENT_DIR = path.join(ROOT, 'content', 'blog');
 const DEFAULT_OUT = path.join(ROOT, 'public', 'blog');
 const WORDS_PER_MINUTE = 220;
 
+// First path segments that the blog host serves from the site root, not from
+// public/blog/. A post slug may not use one of them. Keep in sync with server.js.
+const RESERVED_SLUGS = new Set(['css', 'js', 'img', 'assets', 'tags', 'feed.xml', 'favicon.ico', 'health', 'api', 'mcp']);
+
 const SITE = {
-  url: 'https://ankitraj.cloud',
+  url: 'https://blog.ankitraj.cloud',
   portfolioUrl: 'https://profile.ankitraj.cloud',
   title: 'Blog — Ankit Raj',
   heading: 'Notes from the <em>cloud</em>',
@@ -144,8 +152,8 @@ const displayDate = (iso) =>
 
 const rfc822 = (iso) => new Date(`${iso}T00:00:00Z`).toUTCString();
 
-const postUrl = (post) => `/blog/${post.slug}/`;
-const tagUrl = (tag) => `/blog/tags/${slugify(tag)}/`;
+const postUrl = (post) => `/${post.slug}/`;
+const tagUrl = (tag) => `/tags/${slugify(tag)}/`;
 
 function parseFrontMatter(raw, file) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -211,14 +219,14 @@ function renderMarkdown(markdown) {
 
 // ───────────────────────── loading ─────────────────────────
 
-function loadPosts({ includeDrafts }) {
-  if (!fs.existsSync(CONTENT_DIR)) return [];
+function loadPosts({ includeDrafts, contentDir = CONTENT_DIR }) {
+  if (!fs.existsSync(contentDir)) return [];
   const files = fs
-    .readdirSync(CONTENT_DIR)
+    .readdirSync(contentDir)
     .filter((f) => f.endsWith('.md') && f.toLowerCase() !== 'readme.md');
 
   const posts = files.map((file) => {
-    const raw = fs.readFileSync(path.join(CONTENT_DIR, file), 'utf8');
+    const raw = fs.readFileSync(path.join(contentDir, file), 'utf8');
     const { data, body } = parseFrontMatter(raw, file);
 
     for (const field of ['title', 'date', 'description']) {
@@ -266,6 +274,7 @@ function loadPosts({ includeDrafts }) {
   const slugs = new Set();
   for (const p of posts) {
     if (slugs.has(p.slug)) throw new Error(`Duplicate post slug "${p.slug}" (${p.file})`);
+    if (RESERVED_SLUGS.has(p.slug)) throw new Error(`Post slug "${p.slug}" is reserved (${p.file}); set another "slug" in the front matter`);
     slugs.add(p.slug);
   }
 
@@ -288,7 +297,7 @@ function layout({ title, description, canonical, ogType = 'website', ogImage, ma
     <meta name="author" content="${escapeHtml(SITE.author.name)}" />
     <meta name="theme-color" content="#000000" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
-    <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE.title)}" href="/blog/feed.xml" />
+    <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE.title)}" href="/feed.xml" />
     <link rel="icon" href="/favicon.ico" />
 
     <meta property="og:type" content="${ogType}" />
@@ -316,15 +325,15 @@ ${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).repl
 
     <nav class="navbar scrolled" id="navbar">
       <div class="nav-container">
-        <a href="/" class="nav-logo">AR<span class="logo-dot">.</span></a>
+        <a href="https://ankitraj.cloud" class="nav-logo">AR<span class="logo-dot">.</span></a>
         <div class="nav-menu" id="nav-menu">
           <a href="${SITE.portfolioUrl}" class="nav-link">Portfolio</a>
           <a href="${SITE.portfolioUrl}/#projects" class="nav-link">Projects</a>
-          <a href="/blog/" class="nav-link active">Blog</a>
+          <a href="/" class="nav-link active">Blog</a>
           <a href="${SITE.portfolioUrl}/#contact" class="nav-link">Contact</a>
         </div>
         <div class="nav-actions">
-          <a class="theme-toggle" href="/blog/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
+          <a class="theme-toggle" href="/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
             <i class="fas fa-sun"></i>
           </button>
@@ -341,7 +350,7 @@ ${main}
 
     <footer class="footer">
       <div class="container footer-inner">
-        <p>Written & built by ${escapeHtml(SITE.author.name)} &middot; <a href="/blog/feed.xml">RSS</a></p>
+        <p>Written & built by ${escapeHtml(SITE.author.name)} &middot; <a href="/feed.xml">RSS</a></p>
         <div class="footer-links">
 ${SITE.author.links
   .map((l) => `          <a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`)
@@ -394,7 +403,7 @@ function tagFilter(posts, activeTag) {
   const chip = (href, label, count, active) =>
     `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
   return `<nav class="tag-filter" aria-label="Filter posts by tag">
-        ${chip('/blog/', 'All', posts.length, !activeTag)}
+        ${chip('/', 'All', posts.length, !activeTag)}
         ${tags.map(([t, n]) => chip(tagUrl(t), t, n, t === activeTag)).join('\n        ')}
       </nav>`;
 }
@@ -404,7 +413,7 @@ function listingPage(allPosts, { tag = null } = {}) {
   const [first, ...rest] = posts;
   const featured = !tag && first;
   const gridPosts = featured ? rest : posts;
-  const canonical = `${SITE.url}${tag ? tagUrl(tag) : '/blog/'}`;
+  const canonical = `${SITE.url}${tag ? tagUrl(tag) : '/'}`;
 
   const main = `      <header class="blog-hero container">
         <p class="section-label">${tag ? `Tag · ${escapeHtml(tag)}` : 'Blog'}</p>
@@ -484,7 +493,7 @@ ${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.i
       : '<span></span>';
 
   const main = `      <article class="post container">
-        <a class="post-back" href="/blog/"><i class="fas fa-arrow-left" aria-hidden="true"></i> All posts</a>
+        <a class="post-back" href="/"><i class="fas fa-arrow-left" aria-hidden="true"></i> All posts</a>
         <header class="post-header">
           ${tagPills(post.tags)}
           <h1 class="post-title">${escapeHtml(post.title)}</h1>
@@ -520,7 +529,7 @@ ${post.canonical ? `          <p class="post-canonical">Originally published at 
               <p class="author-bio">${escapeHtml(SITE.author.bio)}</p>
               <div class="author-links">
                 ${SITE.author.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`).join('')}
-                <a href="/blog/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
+                <a href="/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
               </div>
             </div>
           </section>
@@ -568,9 +577,9 @@ function notFoundPage(posts) {
         <p class="section-label">404</p>
         <h1 class="section-heading">That post <em>isn’t here</em></h1>
         <p class="blog-intro">It may have moved or never existed. Here’s what’s new instead.</p>
-        <a class="btn-primary" href="/blog/">Browse all posts</a>
+        <a class="btn-primary" href="/">Browse all posts</a>
 ${posts.length ? `        <div class="post-grid">\n${posts.slice(0, 3).map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}      </section>`;
-  return layout({ title: `Not found — ${SITE.title}`, description: SITE.description, canonical: `${SITE.url}/blog/`, main });
+  return layout({ title: `Not found — ${SITE.title}`, description: SITE.description, canonical: `${SITE.url}/`, main });
 }
 
 function feed(posts) {
@@ -592,10 +601,10 @@ ${p.tags.map((t) => `      <category>${escapeHtml(t)}</category>`).join('\n')}
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>${escapeHtml(SITE.title)}</title>
-    <link>${SITE.url}/blog/</link>
+    <link>${SITE.url}/</link>
     <description>${escapeHtml(SITE.description)}</description>
     <language>en</language>
-    <atom:link href="${SITE.url}/blog/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${SITE.url}/feed.xml" rel="self" type="application/rss+xml" />
 ${posts.length ? `    <lastBuildDate>${rfc822(posts[0].updated || posts[0].date)}</lastBuildDate>\n` : ''}${items}
   </channel>
 </rss>
@@ -604,8 +613,8 @@ ${posts.length ? `    <lastBuildDate>${rfc822(posts[0].updated || posts[0].date)
 
 // ───────────────────────── build ─────────────────────────
 
-function build({ outDir = DEFAULT_OUT, includeDrafts = false } = {}) {
-  const posts = loadPosts({ includeDrafts });
+function build({ outDir = DEFAULT_OUT, includeDrafts = false, contentDir = CONTENT_DIR } = {}) {
+  const posts = loadPosts({ includeDrafts, contentDir });
   const files = new Map();
 
   files.set('index.html', listingPage(posts));
