@@ -34,7 +34,7 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 | **Fonts** | Space Grotesk, JetBrains Mono |
 | **Icons** | Font Awesome 6.5.0 |
 | **Backend** | Node.js 24 (dev/CI), Express.js |
-| **Runtime** | AWS Lambda (Node.js 22.x) |
+| **Runtime** | AWS Lambda (Node.js 24.x) |
 | **PDF Gen** | Puppeteer (HTML to PDF) |
 | **Cloud** | AWS Lambda, API Gateway, SES, ACM, S3 |
 | **DNS/CDN** | Cloudflare (DNS, SSL, Page Rules) |
@@ -175,7 +175,7 @@ claude mcp add --transport http portfolio-remote https://www.ankitraj.cloud/mcp 
 flowchart LR
     USER([User]) --> CF[Cloudflare<br/>DNS + SSL]
     CF --> APIGW[API Gateway<br/>HTTP v2]
-    APIGW --> LAMBDA[Lambda<br/>Node.js 22.x + Express]
+    APIGW --> LAMBDA[Lambda<br/>Node.js 24.x + Express]
     LAMBDA --> SES[SES<br/>contact email]
     LAMBDA --> S3[S3<br/>static assets]
     LAMBDA --> CW[CloudWatch<br/>logs + metrics]
