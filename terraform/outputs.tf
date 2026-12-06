@@ -82,3 +82,8 @@ output "profile_domain_hosted_zone_id" {
   description = "Hosted zone ID for profile subdomain"
   value       = aws_apigatewayv2_domain_name.profile_domain.domain_name_configuration[0].hosted_zone_id
 }
+
+output "blog_domain_target" {
+  description = "Target domain name for blog.ankitraj.cloud DNS CNAME record"
+  value       = aws_apigatewayv2_domain_name.blog_domain.domain_name_configuration[0].target_domain_name
+}

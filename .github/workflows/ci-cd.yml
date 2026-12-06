@@ -348,6 +348,10 @@ jobs:
       - name: ☁️ Cloudflare Terraform Plan
         id: cf_plan
         run: |
+          # Live blog custom-domain target, or empty before its first apply
+          # (then the plan just omits the record instead of showing a destroy).
+          export TF_VAR_blog_domain_target=$(aws apigatewayv2 get-domain-name --domain-name blog.ankitraj.cloud \
+            --query 'DomainNameConfigurations[0].ApiGatewayDomainName' --output text 2>/dev/null || echo "")
           terraform plan -no-color -input=false 2>&1 | tee cf-plan.txt
         working-directory: terraform/cloudflare
         continue-on-error: true
@@ -677,6 +681,8 @@ jobs:
           # Capture profile domain target for Cloudflare
           PROFILE_TARGET=$(terraform output -raw profile_domain_target 2>/dev/null || echo "")
           echo "PROFILE_DOMAIN_TARGET=$PROFILE_TARGET" >> $GITHUB_ENV
+          BLOG_TARGET=$(terraform output -raw blog_domain_target 2>/dev/null || echo "")
+          echo "BLOG_DOMAIN_TARGET=$BLOG_TARGET" >> $GITHUB_ENV
         env:
           TF_VAR_aws_region: ${{ env.AWS_REGION }}
 
@@ -692,6 +698,7 @@ jobs:
           TF_VAR_cloudflare_account_id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_custom_domain_target: "d-hctzaliyt6.execute-api.eu-north-1.amazonaws.com"
           TF_VAR_profile_domain_target: ${{ env.PROFILE_DOMAIN_TARGET }}
+          TF_VAR_blog_domain_target: ${{ env.BLOG_DOMAIN_TARGET }}
           TF_VAR_ci_probe_secret: ${{ secrets.CF_PROBE_SECRET }}
 
       - name: 🚀 Deploy Lambda Function
@@ -875,6 +882,10 @@ jobs:
           # Test 1: Homepage (origin)
           echo "📄 Testing homepage..."
           check_origin "Homepage" "/" "200"
+
+          # Blog moved to blog.ankitraj.cloud: old /blog/ URLs must redirect there.
+          echo "✍️ Testing blog redirect..."
+          check_origin "Blog redirect" "/blog/" "301"
 
           # Test 2: Health endpoint (origin)
           echo "💚 Testing health endpoint..."

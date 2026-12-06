@@ -316,3 +316,23 @@ resource "aws_apigatewayv2_api_mapping" "profile_mapping" {
   domain_name = aws_apigatewayv2_domain_name.profile_domain.id
   stage       = aws_apigatewayv2_stage.portfolio_stage.id
 }
+
+# ==================== Blog Subdomain ====================
+
+# API Gateway Custom Domain for blog.ankitraj.cloud. Same API and Lambda as the
+# portfolio; server.js serves public/blog/ at the root of this host.
+resource "aws_apigatewayv2_domain_name" "blog_domain" {
+  domain_name = "blog.${var.domain_name}"
+
+  domain_name_configuration {
+    certificate_arn = var.wildcard_certificate_arn
+    endpoint_type   = "REGIONAL"
+    security_policy = "TLS_1_2"
+  }
+}
+
+resource "aws_apigatewayv2_api_mapping" "blog_mapping" {
+  api_id      = aws_apigatewayv2_api.portfolio_api.id
+  domain_name = aws_apigatewayv2_domain_name.blog_domain.id
+  stage       = aws_apigatewayv2_stage.portfolio_stage.id
+}

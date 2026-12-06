@@ -19,7 +19,7 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 - 🏷️ **Project Filters** (Enterprise, Open Source, AI)
 - 📜 **Animated Experience Timeline** and certifications marquee
 - 📄 **Auto-generated Resume PDFs** via Puppeteer and GitHub Actions
-- ✍️ **Blog** at `/blog/`: Markdown posts built into static pages, with tags, search, table of contents, syntax-highlighted code, share links, related posts and an RSS feed ([writing guide](content/blog/README.md))
+- ✍️ **Blog** at [blog.ankitraj.cloud](https://blog.ankitraj.cloud): Markdown posts built into static pages, with tags, search, table of contents, syntax-highlighted code, share links, related posts and an RSS feed ([writing guide](content/blog/README.md))
 - 🤖 **Agentic Resume Pipeline**: 4-agent AI system (Azure OpenAI or Claude) builds ATS-optimized resumes from job descriptions
 - 📱 **Fully Responsive** (1024 / 768 / 480px breakpoints)
 - ⚡ **Serverless** on AWS Lambda and API Gateway
@@ -62,7 +62,8 @@ Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect a
 
 | Doc | Description |
 |-----|-------------|
-| [docs/architecture.md](docs/architecture.md) | System architecture: AWS, Cloudflare, remote state |
+| [docs/architecture.md](docs/architecture.md) | System architecture: AWS, Cloudflare, hostnames, remote state |
+| [docs/adr/](docs/adr/README.md) | Architecture decision records |
 | [docs/agentic-pipeline.md](docs/agentic-pipeline.md) | 4-agent AI resume pipeline: architecture, usage, CI/CD |
 | [docs/cicd.md](docs/cicd.md) | All GitHub Actions workflows reference |
 | [docs/deployment.md](docs/deployment.md) | Deployment guide, Terraform config, secrets |
@@ -203,7 +204,7 @@ npm test   # 8 unit tests (health, homepage, static assets, contact API, SPA fal
 
 ## 🛡️ Security
 
-CodeQL, Dependabot, npm audit, Dependency Review, Secret Scanning + Push Protection, keyless OIDC deploys, least-privilege IAM, and full-strict HTTPS. See [docs/architecture.md](docs/architecture.md#security) for the full posture.
+CodeQL, Dependabot, npm audit, Dependency Review, Secret Scanning + Push Protection, keyless OIDC deploys, least-privilege IAM, and TLS 1.2+ on every hostname. See [docs/architecture.md](docs/architecture.md#security) for the full posture.
 
 ## 🚢 Deployment
 
