@@ -35,7 +35,7 @@ Add `blog.ankitraj.cloud` as a third regional custom domain on the existing HTTP
 
 ## Alternatives considered
 
-- **Keep `/blog/` on www.** No infrastructure change, but no separate hostname, which was the point of the change.
+- **Keep `/blog/` on `www.ankitraj.cloud`.** No infrastructure change, but no separate hostname, which was the point of the change.
 - **Static hosting (S3 and CloudFront, or Cloudflare Pages).** Cheaper per request and cached at the edge, but it adds a second hosting stack and deploy pipeline next to the single-Lambda design. Worth revisiting if blog traffic grows.
-- **Proxied Cloudflare CNAME.** Puts the blog behind the WAF and cache, like www. I kept DNS only to match `profile`, so both can move to proxied together in one change, with the SSL mode raised to Full (strict) at the same time.
+- **Proxied Cloudflare CNAME.** Puts the blog behind the WAF and cache, like `www.ankitraj.cloud`. I kept DNS only to match `profile`, so both can move to proxied together in one change, with the SSL mode raised to Full (strict) at the same time.
 - **Cloudflare Worker in front of the execute-api hostname, as Green Room does.** Not needed here: API Gateway accepts the custom domain's Host header, so a Worker would only add a hop.
