@@ -53,7 +53,7 @@
   "devDependencies": {
     "clean-css-cli": "^5.6.0",
     "dotenv": "^18.0.10",
-    "eslint": "^8.55.0",
+    "eslint": "^10.16.0",
     "gifenc": "1.0.3",
     "handlebars": "^4.7.10",
     "highlight.js": "^11.12.0",
