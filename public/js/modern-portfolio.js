@@ -97,8 +97,9 @@ class ModernPortfolio {
     // Mobile toggle
     if (toggle && menu) {
       toggle.addEventListener("click", () => {
-        toggle.classList.toggle("active");
-        menu.classList.toggle("active");
+        const open = menu.classList.toggle("active");
+        toggle.classList.toggle("active", open);
+        document.body.classList.toggle("nav-open", open);
       });
     }
 
@@ -107,6 +108,7 @@ class ModernPortfolio {
       link.addEventListener("click", () => {
         toggle?.classList.remove("active");
         menu?.classList.remove("active");
+        document.body.classList.remove("nav-open");
       });
     });
 

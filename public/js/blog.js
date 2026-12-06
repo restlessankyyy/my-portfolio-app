@@ -40,11 +40,15 @@
       const open = menu.classList.toggle("active");
       toggle.classList.toggle("active", open);
       toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      document.body.classList.toggle("nav-open", open);
     });
     menu.querySelectorAll("a").forEach((a) =>
       a.addEventListener("click", () => {
         menu.classList.remove("active");
         toggle.classList.remove("active");
+        toggle.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("nav-open");
       }),
     );
   }

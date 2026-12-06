@@ -71,6 +71,7 @@ class PortfolioEnhancer {
         if (toggle?.classList.contains("active")) {
           toggle.classList.remove("active");
           menu?.classList.remove("active");
+          document.body.classList.remove("nav-open");
         }
       }
     });
@@ -78,14 +79,13 @@ class PortfolioEnhancer {
     // Ensure ARIA states on toggle
     const toggle = document.querySelector(".nav-toggle");
     if (toggle) {
-      toggle.setAttribute("aria-label", "Toggle navigation");
+      toggle.setAttribute("aria-label", "Open menu");
       toggle.setAttribute("aria-expanded", "false");
 
       const observer = new MutationObserver(() => {
-        toggle.setAttribute(
-          "aria-expanded",
-          toggle.classList.contains("active") ? "true" : "false",
-        );
+        const open = toggle.classList.contains("active");
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
       });
       observer.observe(toggle, {
         attributes: true,
