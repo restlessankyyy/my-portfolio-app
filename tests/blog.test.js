@@ -86,6 +86,11 @@ test('markdown renders heading ids, TOC and highlighted code', () => {
   assert(html.includes('class="copy-btn"'), 'copy button missing');
 });
 
+test('TOC labels are not double-escaped', () => {
+  const { toc } = renderMarkdown("## What I'm trying & why\n\n## <b>Two</b>\n");
+  assert(toc[0].text === "What I'm trying & why", JSON.stringify(toc[0].text));
+});
+
 test('external links open in a new tab, internal links do not', () => {
   const { html } = renderMarkdown('[ext](https://aws.amazon.com) [int](/blog/)');
   assert(/href="https:\/\/aws.amazon.com" target="_blank" rel="noopener"/.test(html), 'external link attrs');

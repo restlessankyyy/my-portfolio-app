@@ -96,6 +96,16 @@ const stripTags = (html) => {
   return text.replace(/[<>]/g, '');
 };
 
+// marked emits entity-escaped text; decode it before it is escaped again on
+// output, so headings like "What I'm doing" don't render as "I&#39;m".
+const decodeEntities = (text) =>
+  String(text)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+
 // URLs from post content: allow http(s), mailto and relative links only, so a
 // post can never ship a javascript:, data: or vbscript: URL (OWASP A03).
 const SAFE_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
@@ -161,7 +171,7 @@ function renderMarkdown(markdown) {
       heading({ tokens, depth }) {
         const inner = this.parser.parseInline(tokens);
         const id = uniqueId(inner);
-        if (depth === 2 || depth === 3) toc.push({ id, depth, text: stripTags(inner) });
+        if (depth === 2 || depth === 3) toc.push({ id, depth, text: decodeEntities(stripTags(inner)) });
         return `<h${depth} id="${id}"><a class="heading-anchor" href="#${id}" aria-hidden="true" tabindex="-1">#</a>${inner}</h${depth}>\n`;
       },
       code({ text, lang }) {

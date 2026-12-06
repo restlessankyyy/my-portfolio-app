@@ -286,6 +286,11 @@ body.light-mode.blog-page {
     aspect-ratio: auto;
     min-height: 20rem;
   }
+  /* Covers are 1200x630 social images: show all of it, not a crop. */
+  .post-card.featured .post-cover img {
+    object-fit: contain;
+    background: #0b0b14;
+  }
   .post-card.featured .post-card-body {
     justify-content: center;
     padding: 2.5rem;
@@ -936,4 +941,31 @@ body.light-mode .hljs-deletion {
   .footer {
     display: none !important;
   }
+}
+
+/* ── Service icon badges (official AWS Architecture Icons) ── */
+.prose .svc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.prose .svc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.35rem;
+  border: 1px solid var(--border-hover);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.prose .svc img {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
 }
