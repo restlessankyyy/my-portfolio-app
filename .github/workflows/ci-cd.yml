@@ -144,8 +144,7 @@ jobs:
         id: lint
         run: |
           npm run lint -- --format=json --output-file=eslint-report.json || true
-          npm run lint || echo "::warning::Linting issues found"
-        continue-on-error: true
+          npm run lint -- --max-warnings 0
 
       - name: 💅 Prettier Check
         run: |

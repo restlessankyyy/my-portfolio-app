@@ -58,8 +58,7 @@ jobs:
           cache-dependency-path: green-room/package-lock.json
       - run: npm ci
       - name: ESLint
-        run: npm run lint || echo "::warning::Linting issues found"
-        continue-on-error: true
+        run: npm run lint -- --max-warnings 0
       - name: Security audit
         run: npm audit --audit-level=critical || echo "::warning::Vulnerabilities found"
         continue-on-error: true

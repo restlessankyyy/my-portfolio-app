@@ -1,0 +1,4 @@
+# Generated or minified output
+*.min.css
+*.min.js
+public/blog/
