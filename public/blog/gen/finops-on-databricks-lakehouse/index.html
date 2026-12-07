@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tracking Databricks spend with system tables, a budget and a dashboard as code — Ankit Raj</title>
+    <meta name="description" content="How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet." />
+    <meta name="author" content="Ankit Raj" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" />
+    <link rel="alternate" type="application/rss+xml" title="Blog — Ankit Raj" href="/feed.xml" />
+    <link rel="icon" href="/favicon.ico" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Tracking Databricks spend with system tables, a budget and a dashboard as code — Ankit Raj" />
+    <meta property="og:description" content="How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet." />
+    <meta property="og:image" content="https://blog.ankitraj.cloud/img/ankit.jpg" />
+    <meta property="og:url" content="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@ankit_raj24" />
+    <meta name="twitter:title" content="Tracking Databricks spend with system tables, a budget and a dashboard as code — Ankit Raj" />
+    <meta name="twitter:description" content="How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet." />
+    <meta name="twitter:image" content="https://blog.ankitraj.cloud/img/ankit.jpg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="/css/modern-style.css" />
+    <link rel="stylesheet" href="/css/blog.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Tracking Databricks spend with system tables, a budget and a dashboard as code","description":"How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn't do yet.","datePublished":"2026-12-07","dateModified":"2026-12-07","keywords":"finops, databricks, lakehouse, data-engineering","articleSection":"Gen tech","url":"https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/","mainEntityOfPage":"https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/","image":"https://blog.ankitraj.cloud/img/ankit.jpg","author":{"@type":"Person","name":"Ankit Raj","url":"https://profile.ankitraj.cloud"}}</script>
+  </head>
+  <body class="blog-page">
+    <script src="/js/blog.js"></script>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="scroll-progress" id="scroll-progress"></div>
+
+    <nav class="navbar scrolled" id="navbar">
+      <div class="nav-container">
+        <a href="https://ankitraj.cloud" class="nav-logo">AR<span class="logo-dot">.</span></a>
+        <div class="nav-menu" id="nav-menu">
+          <a href="https://profile.ankitraj.cloud" class="nav-link">Portfolio</a>
+          <a href="https://profile.ankitraj.cloud/#projects" class="nav-link">Projects</a>
+          <a href="/" class="nav-link active">Blog</a>
+          <a href="https://profile.ankitraj.cloud/#contact" class="nav-link">Contact</a>
+        </div>
+        <div class="nav-actions">
+          <a class="theme-toggle" href="/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
+            <i class="fas fa-sun"></i>
+          </button>
+          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main id="main" class="blog-main">
+      <article class="post container">
+        <a class="post-back" href="/gen/"><i class="fas fa-arrow-left" aria-hidden="true"></i> Gen tech</a>
+        <header class="post-header">
+          <div class="tags"><a href="/tags/finops/">finops</a><a href="/tags/databricks/">databricks</a><a href="/tags/lakehouse/">lakehouse</a><a href="/tags/data-engineering/">data-engineering</a></div>
+          <h1 class="post-title">Tracking Databricks spend with system tables, a budget and a dashboard as code</h1>
+          <p class="post-lede">How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet.</p>
+          <div class="post-byline">
+            <img src="/img/ankit.jpg" alt="" width="40" height="40" />
+            <div>
+              <a href="#author">Ankit Raj</a>
+              <div class="post-meta"><time datetime="2026-12-07">Dec 7, 2026</time><span aria-hidden="true">·</span><span>5 min read</span></div>
+            </div>
+          </div>
+        </header>
+
+        <div class="post-layout">
+        <aside class="post-toc" aria-label="Table of contents">
+          <details open>
+            <summary>In this article <span>6 sections</span></summary>
+            <ol>
+              <li class="toc-h2"><a href="#where-the-numbers-come-from">Where the numbers come from</a></li>
+              <li class="toc-h2"><a href="#tying-spend-to-a-job">Tying spend to a job</a></li>
+              <li class="toc-h2"><a href="#putting-a-budget-next-to-the-spend">Putting a budget next to the spend</a></li>
+              <li class="toc-h2"><a href="#keeping-the-bill-small-by-default">Keeping the bill small by default</a></li>
+              <li class="toc-h2"><a href="#trying-it">Trying it</a></li>
+              <li class="toc-h2"><a href="#sources">Sources</a></li>
+            </ol>
+          </details>
+        </aside>
+          <div class="post-content prose">
+<p>I built a reference lakehouse for a Nordic fashion retailer: Bronze, Silver and Gold tables under Unity Catalog, a GenAI enrichment step and an AI/BI dashboard, all deployed from GitHub with a Databricks Asset Bundle. One page of that dashboard shows what the workspace costs. This post covers that page: where the numbers come from, how I tie them to a job, and which design choices keep the bill small to begin with.</p>
+<p>The data is synthetic and the workspace is a trial, so there are no savings figures here. What you get is the plumbing, plus a list of what I haven&#39;t built yet. The code is in <a href="https://github.com/TheCloudHub/nordic-finops-lakehouse" target="_blank" rel="noopener">TheCloudHub/nordic-finops-lakehouse</a>. For why FinOps programs struggle inside organisations, see my earlier piece, <a href="https://medium.com/@restlessankyyy/why-finops-is-failing-the-enterprise-and-what-should-replace-it-6e0d4c429e68" target="_blank" rel="noopener">Why FinOps is failing the enterprise</a>.</p>
+<p><img src="/img/blog/finops-lakehouse/architecture.png" alt="Architecture of the Nordic FinOps Lakehouse: a data generator feeds a Unity Catalog landing Volume, Auto Loader loads Bronze, Silver and Gold, a SQL warehouse reads Gold and the billing tables for an AI/BI dashboard, a Workflow job runs the Lakeflow pipeline and GenAI enrichment, and GitHub Actions validates and deploys the bundle." loading="lazy" decoding="async" /></p>
+<p>The diagram is the one in the repo. The billing tables sit on the right of the workspace&#39;s second row and feed the same SQL warehouse as the Gold tables, which is why the dashboard can show business numbers and cost side by side. The repo also has an interactive version, <code>docs/architecture.html</code>, that animates each flow.</p>
+<h2 id="where-the-numbers-come-from"><a class="heading-anchor" href="#where-the-numbers-come-from" aria-hidden="true" tabindex="-1">#</a>Where the numbers come from</h2>
+<p>Databricks records billing in system tables. The one I start from is <code>system.billing.usage</code>, which the queries read for <code>sku_name</code>, <code>usage_unit</code>, <code>usage_quantity</code> and <code>usage_start_time</code>. The second is <code>system.billing.list_prices</code>, which has the default unit price per SKU over time. Joining the two gives an estimate in dollars. The comment at the top of the repo&#39;s SQL file says both tables are available on trial and paid tiers, which is why the project can run on a trial workspace.</p>
+<div class="code-block"><div class="code-head"><span>sql</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+  sku_name,
+  usage_unit,
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity), <span class="hljs-number">4</span>) <span class="hljs-keyword">AS</span> total_dbus,
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity <span class="hljs-operator">*</span> list_prices.default_unit_price), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> estimated_usd
+<span class="hljs-keyword">FROM</span> system.billing.usage
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> system.billing.list_prices
+  <span class="hljs-keyword">ON</span> usage.sku_name <span class="hljs-operator">=</span> list_prices.sku_name
+  <span class="hljs-keyword">AND</span> usage.usage_start_time <span class="hljs-keyword">BETWEEN</span> list_prices.price_start_time
+      <span class="hljs-keyword">AND</span> <span class="hljs-built_in">COALESCE</span>(list_prices.price_end_time, <span class="hljs-built_in">CURRENT_TIMESTAMP</span>())
+<span class="hljs-keyword">WHERE</span> <span class="hljs-type">DATE</span>(usage_start_time) <span class="hljs-operator">=</span> <span class="hljs-built_in">CURRENT_DATE</span>()
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> sku_name, usage_unit
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> estimated_usd <span class="hljs-keyword">DESC</span>;</code></pre></div>
+<p>The <code>BETWEEN</code> clause matches each usage row to the price that applied when it started, because list prices change over time.</p>
+<p>Two limits are worth knowing before you trust the output. The price is <code>default_unit_price</code>, a list price, so the result ignores any discount you have. Treat it as an estimate and not as the invoice. The join is also a <code>LEFT JOIN</code>, so a SKU with no matching price gets a null estimate, and <code>SUM</code> skips nulls. Spend on a SKU without a price drops out of the total without any warning.</p>
+<h2 id="tying-spend-to-a-job"><a class="heading-anchor" href="#tying-spend-to-a-job" aria-hidden="true" tabindex="-1">#</a>Tying spend to a job</h2>
+<p>A total by SKU tells you what kind of compute you bought. It doesn&#39;t say which workload bought it. The second query groups by the job and run name in <code>usage_metadata</code>, for the last seven days:</p>
+<div class="code-block"><div class="code-head"><span>sql</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+  usage_metadata.job_name,
+  usage_metadata.run_name,
+  sku_name,
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity), <span class="hljs-number">4</span>)  <span class="hljs-keyword">AS</span> dbus,
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity <span class="hljs-operator">*</span> list_prices.default_unit_price), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> estimated_usd
+<span class="hljs-keyword">FROM</span> system.billing.usage
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> system.billing.list_prices
+  <span class="hljs-keyword">ON</span> usage.sku_name <span class="hljs-operator">=</span> list_prices.sku_name
+  <span class="hljs-keyword">AND</span> usage.usage_start_time <span class="hljs-keyword">BETWEEN</span> list_prices.price_start_time
+      <span class="hljs-keyword">AND</span> <span class="hljs-built_in">COALESCE</span>(list_prices.price_end_time, <span class="hljs-built_in">CURRENT_TIMESTAMP</span>())
+<span class="hljs-keyword">WHERE</span> <span class="hljs-type">DATE</span>(usage_start_time) <span class="hljs-operator">&gt;=</span> <span class="hljs-built_in">CURRENT_DATE</span>() <span class="hljs-operator">-</span> <span class="hljs-number">7</span>
+  <span class="hljs-keyword">AND</span> usage_metadata.job_name <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NOT NULL</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> usage_metadata.job_name, usage_metadata.run_name, sku_name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> estimated_usd <span class="hljs-keyword">DESC</span>;</code></pre></div>
+<p>In this project the daily run is one job, <code>nordic-fashion-medallion-job</code>. It has two tasks: the Lakeflow pipeline that builds Bronze, Silver and Gold, then a notebook that calls a model endpoint to extract attributes from product descriptions. The job name puts both on one line. I haven&#39;t split the two tasks apart in the queries.</p>
+<p>The dashboard is a cost too. It runs on a SQL warehouse, so a third query filters <code>sku_name</code> with <code>LIKE &#39;%SERVERLESS_SQL%&#39;</code> to show what queries and dashboard refreshes cost per day.</p>
+<p>I also haven&#39;t added tags. Neither the job nor the pipeline sets any, and tagging is the usual way to split spend by team or environment. Dev and prod share one workspace and one catalog in this trial setup, so telling them apart today depends on job names and on the separate <code>nordic_fashion_prod</code> schema.</p>
+<h2 id="putting-a-budget-next-to-the-spend"><a class="heading-anchor" href="#putting-a-budget-next-to-the-spend" aria-hidden="true" tabindex="-1">#</a>Putting a budget next to the spend</h2>
+<p>The last query compares cumulative spend with a budget. I used $400 as a guardrail:</p>
+<div class="code-block"><div class="code-head"><span>sql</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-sql"><span class="hljs-keyword">SELECT</span>
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity <span class="hljs-operator">*</span> list_prices.default_unit_price), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> total_spent_usd,
+  <span class="hljs-number">400.00</span>                                                          <span class="hljs-keyword">AS</span> budget_usd,
+  ROUND(<span class="hljs-number">400.00</span> <span class="hljs-operator">-</span> <span class="hljs-built_in">SUM</span>(usage_quantity <span class="hljs-operator">*</span> list_prices.default_unit_price), <span class="hljs-number">2</span>) <span class="hljs-keyword">AS</span> remaining_usd,
+  ROUND(<span class="hljs-built_in">SUM</span>(usage_quantity <span class="hljs-operator">*</span> list_prices.default_unit_price) <span class="hljs-operator">/</span> <span class="hljs-number">400.00</span> <span class="hljs-operator">*</span> <span class="hljs-number">100</span>, <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> pct_consumed
+<span class="hljs-keyword">FROM</span> system.billing.usage
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> system.billing.list_prices
+  <span class="hljs-keyword">ON</span> usage.sku_name <span class="hljs-operator">=</span> list_prices.sku_name
+  <span class="hljs-keyword">AND</span> usage.usage_start_time <span class="hljs-keyword">BETWEEN</span> list_prices.price_start_time
+      <span class="hljs-keyword">AND</span> <span class="hljs-built_in">COALESCE</span>(list_prices.price_end_time, <span class="hljs-built_in">CURRENT_TIMESTAMP</span>());</code></pre></div>
+<p>The dashboard&#39;s FinOps page, called FinOps Cost Attribution, has two counters, a bar chart of spend by SKU over 14 days and a line chart of daily spend over 14 days. Both counters read the same spend-versus-budget calculation as the query above.</p>
+<p>That means the $400 is typed in two places: the SQL file and the dashboard dataset. If I change one and forget the other, the ad hoc query and the dashboard disagree. A one-row table or a bundle variable would fix it, and I haven&#39;t done that yet.</p>
+<p>The dashboard is a bundle resource, defined in <code>dashboards/nordic_fashion_exec.lvdash.json</code> and deployed with everything else. Deploying only creates a draft. A separate manual workflow publishes it with the SQL warehouse and embedded credentials, which is what lets viewers open it without querying the tables themselves.</p>
+<h2 id="keeping-the-bill-small-by-default"><a class="heading-anchor" href="#keeping-the-bill-small-by-default" aria-hidden="true" tabindex="-1">#</a>Keeping the bill small by default</h2>
+<p>Most of the cost control is in two small files. The pipeline is serverless and triggered:</p>
+<div class="code-block"><div class="code-head"><span>yaml</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-yaml"><span class="hljs-attr">serverless:</span> <span class="hljs-literal">true</span>
+<span class="hljs-attr">photon:</span> <span class="hljs-literal">true</span>
+<span class="hljs-attr">continuous:</span> <span class="hljs-literal">false</span>        <span class="hljs-comment"># triggered; flip to true for streaming SLAs</span></code></pre></div>
+<p>A triggered pipeline updates its tables and stops. A continuous one keeps running to hold latency down. Daily freshness is enough for this data, so triggered is the cheaper default, and the comment marks the switch for when a streaming requirement shows up.</p>
+<p>The job runs on a daily schedule, and it is paused:</p>
+<div class="code-block"><div class="code-head"><span>yaml</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-yaml"><span class="hljs-attr">schedule:</span>
+  <span class="hljs-attr">quartz_cron_expression:</span> <span class="hljs-string">&quot;0 0 5 * * ?&quot;</span>   <span class="hljs-comment"># daily at 05:00</span>
+  <span class="hljs-attr">timezone_id:</span> <span class="hljs-string">Europe/Stockholm</span>
+  <span class="hljs-attr">pause_status:</span> <span class="hljs-string">PAUSED</span>                     <span class="hljs-comment"># unpause in prod</span></code></pre></div>
+<p>Paused means nothing runs on a timer today, so the dashboard only shows runs I started by hand. I would unpause it in prod.</p>
+<p>Deploying and running are separate on purpose. The CD workflows register the bundle and never run the pipeline, and CI only validates it. A merge to <code>main</code> can&#39;t start a compute-heavy run by accident. Running the job is its own manual workflow where I pick dev or prod.</p>
+<h2 id="trying-it"><a class="heading-anchor" href="#trying-it" aria-hidden="true" tabindex="-1">#</a>Trying it</h2>
+<p>With the Databricks CLI authenticated to a workspace, the commands from the README are:</p>
+<div class="code-block"><div class="code-head"><span>bash</span><button class="copy-btn" type="button" hidden>Copy</button></div><pre><code class="hljs language-bash">databricks bundle validate
+databricks bundle deploy -t dev
+databricks bundle run medallion_job -t dev</code></pre></div>
+<p>Then open <code>sql/finops_cost_attribution.sql</code> in the SQL editor. The file says to run it after the pipeline has run.</p>
+<h2 id="sources"><a class="heading-anchor" href="#sources" aria-hidden="true" tabindex="-1">#</a>Sources</h2>
+<ul>
+<li><a href="https://github.com/TheCloudHub/nordic-finops-lakehouse" target="_blank" rel="noopener">nordic-finops-lakehouse repository</a></li>
+<li><a href="https://github.com/TheCloudHub/nordic-finops-lakehouse/blob/main/sql/finops_cost_attribution.sql" target="_blank" rel="noopener">sql/finops_cost_attribution.sql</a></li>
+<li><a href="https://github.com/TheCloudHub/nordic-finops-lakehouse/blob/main/resources/pipeline.yml" target="_blank" rel="noopener">resources/pipeline.yml</a> and <a href="https://github.com/TheCloudHub/nordic-finops-lakehouse/blob/main/resources/job.yml" target="_blank" rel="noopener">resources/job.yml</a></li>
+<li><a href="https://github.com/TheCloudHub/nordic-finops-lakehouse/blob/main/dashboards/nordic_fashion_exec.lvdash.json" target="_blank" rel="noopener">dashboards/nordic_fashion_exec.lvdash.json</a></li>
+<li><a href="https://github.com/TheCloudHub/nordic-finops-lakehouse/blob/main/docs/architecture.html" target="_blank" rel="noopener">Interactive architecture page</a> (download it and open it in a browser)</li>
+</ul>
+
+          </div>
+        </div>
+
+        <footer class="post-footer">
+          <div class="post-share">
+            <span>Share this post</span>
+            <div class="share-links"><a href="https://twitter.com/intent/tweet?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code&amp;url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F&amp;via=ankit_raj24" target="_blank" rel="noopener" aria-label="Share on X"><i class="fab fa-x-twitter"></i></a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://bsky.app/intent/compose?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code%20https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on Bluesky"><i class="fab fa-bluesky"></i></a><button class="copy-link" type="button" data-url="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" aria-label="Copy link" hidden><i class="fas fa-link"></i></button></div>
+          </div>
+
+          <section class="author-box" id="author" aria-label="About the author">
+            <img src="/img/ankit.jpg" alt="Ankit Raj" width="72" height="72" loading="lazy" />
+            <div>
+              <p class="author-label">Written by</p>
+              <p class="author-name">Ankit Raj</p>
+              <p class="author-role">Multi-Cloud Solution Architect · Stockholm</p>
+              <p class="author-bio">I design and build cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.</p>
+              <div class="author-links">
+                <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a><a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a><a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener" aria-label="Medium"><i class="fab fa-medium"></i></a>
+                <a href="/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
+              </div>
+            </div>
+          </section>
+
+          <nav class="post-pager" aria-label="More posts"><span></span><a class="pager-link next" href="/aws/aws-reinvent-2026-recap/"><span>Older →</span>AWS re:Invent 2026: the announcements I&#39;d actually act on</a></nav>
+        </footer>
+      </article>
+
+      <section class="container related" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="related-heading">Related posts</h2>
+        <div class="post-grid">
+<article class="post-card" data-date="2026-12-06" data-search="aws re:invent 2026: the announcements i&#39;d actually act on open-weights models on bedrock, spend limits per iam role, graviton5 and trainium3sr, guardrails for agents, and duckdb inside athena. my notes on what aws shipped in las vegas and what i plan to try. aws reinvent ai security analytics">
+  <a class="post-card-link" href="/aws/aws-reinvent-2026-recap/">
+    <div class="post-cover"><img src="/img/blog/reinvent-2026/cover.png" alt="re:Invent 2026 recap cover with official AWS service and category icons" loading="lazy" decoding="async" /></div>
+    <div class="post-card-body">
+      <div class="post-meta"><span class="post-category">AWS</span><span aria-hidden="true">·</span><time datetime="2026-12-06">Dec 6, 2026</time><span aria-hidden="true">·</span><span>5 min read</span></div>
+      <h3 class="post-card-title">AWS re:Invent 2026: the announcements I&#39;d actually act on</h3>
+      <p class="post-card-excerpt">Open-weights models on Bedrock, spend limits per IAM role, Graviton5 and Trainium3SR, guardrails for agents, and DuckDB inside Athena. My notes on what AWS shipped in Las Vegas and what I plan to try.</p>
+      <div class="tags"><span>aws</span><span>reinvent</span><span>ai</span><span>security</span><span>analytics</span></div>
+    </div>
+  </a>
+</article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <p>Written & built by Ankit Raj &middot; <a href="/feed.xml">RSS</a></p>
+        <div class="footer-links">
+          <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
+          <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+          <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a>
+          <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener" aria-label="Medium"><i class="fab fa-medium"></i></a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
