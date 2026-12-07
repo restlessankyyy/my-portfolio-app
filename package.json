@@ -40,8 +40,8 @@
   "author": "Ankit Raj <rajankit749@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.11.0",
-    "@aws-sdk/client-ses": "^3.1173.0",
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@aws-sdk/client-ses": "^3.1184.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@vendia/serverless-express": "^4.12.6",
     "express": "^4.22.3",
