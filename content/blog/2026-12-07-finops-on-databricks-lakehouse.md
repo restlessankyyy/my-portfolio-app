@@ -4,6 +4,8 @@ date: 2026-12-07
 category: gen
 description: "How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn't do yet."
 tags: [finops, databricks, lakehouse, data-engineering]
+cover: /img/blog/finops-lakehouse/cover.png
+cover_alt: "Cover for the post on FinOps on Databricks: the title beside a grid of Databricks, Python, GitHub and GitHub Actions marks and data, cost and security icons"
 ---
 
 I built a reference lakehouse for a Nordic fashion retailer: Bronze, Silver and Gold tables under Unity Catalog, a GenAI enrichment step and an AI/BI dashboard, all deployed from GitHub with a Databricks Asset Bundle. One page of that dashboard shows what the workspace costs. This post covers that page: where the numbers come from, how I tie them to a job, and which design choices keep the bill small to begin with.
