@@ -204,6 +204,9 @@ class ModernPortfolio {
       const url = new URL(a.href, location.href);
       if (!/^https?:$/.test(url.protocol) || url.hash || !ours(url.hostname))
         return;
+      // Only pages ride. Files such as the RSS feed or a PDF never run this
+      // page's scripts, so they would keep the #ride= hash and get no arrival.
+      if (/\.(?!html?$)[a-z0-9]+$/i.test(url.pathname)) return;
       if (url.host === location.host) return;
       if (!this.root.classList.contains("motion")) return;
       // Already on the way: a second click must not cut the ride short.
