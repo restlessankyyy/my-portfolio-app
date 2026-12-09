@@ -5,35 +5,32 @@
 [![Node.js](https://img.shields.io/badge/Node.js-24-green)](https://nodejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Premium cinematic portfolio website for **Ankit Raj**, Lead Solution Architect and Multi-Cloud Engineer specializing in AWS, Azure, and GCP.
+Portfolio website for **Ankit Raj**, Lead Solution Architect and Multi-Cloud Engineer specializing in AWS, Azure, and GCP. The design is built around a symmetrical robotaxi "pod": centred layouts, one rounded radius family, and scenes that alternate between night and day.
 
 🌐 **Live Site:** [https://www.ankitraj.cloud](https://www.ankitraj.cloud)
 
 ## ✨ Features
 
-- 🎬 **Cinematic Dark Theme** with grain overlay and parallax
-- 🖱️ **Custom Cursor** that reacts to interactive elements
-- ✍️ **Typing Effect** cycling through roles and specialties
-- 🎨 **Glassmorphism Nav** with scroll progress indicator
-- 🌙 **Dark/Light Mode** persisted via localStorage
+- 🚕 **Scroll-scrubbed hero**: a window grows out of the pod and becomes the next scene, then the manifesto lights up word by word
+- 🗂️ **Rolling scenes** with rounded shoulders, stacked work cards that sink as the next one covers them, and a route through the career with a pod that lights each stop
+- ♿ **Accessible by default**: skip link, visible focus, keyboard-closable menu, and a complete static page when `prefers-reduced-motion` is set or JavaScript is off
 - 🏷️ **Project Filters** (Enterprise, Open Source, AI)
-- 📜 **Animated Experience Timeline** and certifications marquee
 - 📄 **Auto-generated Resume PDFs** via Puppeteer and GitHub Actions
 - ✍️ **Blog** at [blog.ankitraj.cloud](https://blog.ankitraj.cloud): Markdown posts built into static pages, with tags, search, table of contents, syntax-highlighted code, share links, related posts and an RSS feed ([writing guide](content/blog/README.md))
 - 🤖 **Agentic Resume Pipeline**: 4-agent AI system (Azure OpenAI or Claude) builds ATS-optimized resumes from job descriptions
 - 📱 **Fully Responsive** (1024 / 768 / 480px breakpoints)
 - ⚡ **Serverless** on AWS Lambda and API Gateway
 - 🔒 **Secure**: keyless OIDC deploys, HTTPS, DKIM/SPF/DMARC, CodeQL, Dependabot
-- 📧 **Contact Form** via EmailJS with AWS SES fallback
+- 📧 **Contact Form** posting to `/api/contact` (AWS SES)
 - 🏗️ **Infrastructure as Code** with Terraform for AWS and Cloudflare
 
 ## 🛠️ Tech Stack
 
 | Category | Technologies |
 |----------|-------------|
-| **Frontend** | HTML5, CSS3 (custom properties, glassmorphism), Vanilla JS (ES6+ classes) |
-| **Fonts** | Space Grotesk, JetBrains Mono |
-| **Icons** | Font Awesome 6.5.0 |
+| **Frontend** | HTML5, CSS3 (custom properties), Vanilla JS (ES6+ classes) |
+| **Fonts** | Outfit, Azeret Mono |
+| **Icons** | Inline SVG |
 | **Backend** | Node.js 24 (dev/CI), Express.js |
 | **Runtime** | AWS Lambda (Node.js 24.x) |
 | **PDF Gen** | Puppeteer (HTML to PDF) |

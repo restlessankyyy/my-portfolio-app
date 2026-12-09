@@ -2,40 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script src="js/theme.js"></script>
 
     <!-- SEO -->
-    <title>Ankit Raj — Multi-Cloud Solution Architect | Stockholm</title>
-    <meta name="description" content="Ankit Raj — Multi-Cloud Solution Architect in Stockholm. AWS, Azure & GCP enterprise transformations. Leading cloud innovation at Global Fashion Retail." />
+    <title>Ankit Raj — Lead Cloud Architect, Stockholm</title>
+    <meta name="description" content="Ankit Raj is a Lead Cloud Architect in Stockholm. Developer platforms, agentic AI and FinOps across AWS, Azure and Google Cloud for a global fashion retailer." />
     <meta name="author" content="Ankit Raj" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0d100f" />
 
     <!-- OG -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Ankit Raj — Multi-Cloud Solution Architect" />
-    <meta property="og:description" content="Multi-Cloud architect specialised in AWS, Azure & GCP. Enterprise cloud transformations at Global Fashion Retail." />
-    <meta property="og:image" content="img/ankit.png" />
+    <meta property="og:title" content="Ankit Raj — Lead Cloud Architect" />
+    <meta property="og:description" content="Developer platforms, agentic AI and FinOps across AWS, Azure and Google Cloud. Based in Stockholm." />
+    <meta property="og:image" content="https://profile.ankitraj.cloud/img/ankit.png" />
     <meta property="og:url" content="https://ankitraj.cloud" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@ankit_raj24" />
-    <meta name="twitter:title" content="Ankit Raj — Multi-Cloud Solution Architect" />
-    <meta name="twitter:image" content="img/ankit.png" />
+    <meta name="twitter:title" content="Ankit Raj — Lead Cloud Architect" />
+    <meta name="twitter:image" content="https://profile.ankitraj.cloud/img/ankit.png" />
+
+    <link rel="icon" href="/favicon.ico" />
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- optional: the mono face must not swap in after layout and rewrap the labels -->
+    <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&display=optional" rel="stylesheet" />
 
-    <!-- Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-
-    <!-- EmailJS -->
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-
-    <!-- CSS -->
-    <link rel="stylesheet" href="css/modern-style.css" />
+    <link rel="stylesheet" href="css/zoox.css" />
     <link rel="alternate" type="application/rss+xml" title="Blog — Ankit Raj" href="https://blog.ankitraj.cloud/feed.xml" />
 
     <!-- Structured Data -->
@@ -57,533 +55,454 @@
     </script>
   </head>
   <body>
-    <!-- Custom Cursor -->
-    <div class="cursor-dot" id="cursor-dot"></div>
-    <div class="cursor-ring" id="cursor-ring"></div>
+    <!-- The pod: symmetrical, so it has no front and no back. Defined once, drawn in the hero and the footer. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="pod-art" viewBox="0 0 640 250">
+        <ellipse cx="320" cy="234" rx="262" ry="11" fill="#000" opacity="0.55" />
+        <rect x="36" y="52" width="568" height="154" rx="77" fill="#1b2220" stroke="#f2f5f3" stroke-opacity="0.2" stroke-width="2" />
+        <rect x="92" y="72" width="456" height="88" rx="44" fill="#080b0a" stroke="#f2f5f3" stroke-opacity="0.1" stroke-width="2" />
+        <path d="M206 74v84M434 74v84" stroke="#f2f5f3" stroke-opacity="0.14" stroke-width="2" />
+        <rect x="84" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="504" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="290" y="40" width="60" height="16" rx="8" fill="#27302d" />
+        <circle cx="152" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="152" cy="206" r="11" fill="#27302d" />
+        <circle cx="488" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="488" cy="206" r="11" fill="#27302d" />
+      </symbol>
+      <symbol id="pod-lights" viewBox="0 0 640 250">
+        <rect x="48" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+        <rect x="580" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+      </symbol>
+      <symbol id="arrow-ur" viewBox="0 0 16 16"><path d="M3 13 13 3M5 3h8v8" /></symbol>
+      <symbol id="arrow-dn" viewBox="0 0 16 16"><path d="M8 2v12M3 9l5 5 5-5" /></symbol>
+    </svg>
 
-    <!-- Scroll Progress -->
-    <div class="scroll-progress" id="scroll-progress"></div>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Navigation -->
-    <nav class="navbar" id="navbar">
-      <div class="nav-container">
-        <a href="#home" class="nav-logo">AR<span class="logo-dot">.</span></a>
-        <div class="nav-menu" id="nav-menu">
-          <a href="#home" class="nav-link active">Home</a>
-          <a href="#about" class="nav-link">About</a>
-          <a href="#experience" class="nav-link">Experience</a>
-          <a href="#skills" class="nav-link">Skills</a>
-          <a href="#projects" class="nav-link">Projects</a>
-          <a href="https://blog.ankitraj.cloud/" class="nav-link">Blog</a>
-          <a href="#contact" class="nav-link">Contact</a>
-        </div>
-        <div class="nav-actions">
-          <button class="theme-toggle" id="theme-toggle" aria-label="Toggle theme">
-            <i class="fas fa-sun"></i>
-          </button>
-          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-controls="nav-menu" aria-expanded="false">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
-      </div>
+    <header class="bar">
+      <a class="home" href="#home" aria-label="Ankit Raj, back to top">
+        <svg viewBox="0 0 36 18" aria-hidden="true"><rect x="1" y="2" width="34" height="12" rx="6" fill="currentColor" /><circle cx="10" cy="16" r="2" fill="currentColor" /><circle cx="26" cy="16" r="2" fill="currentColor" /><rect x="4" y="6" width="2" height="4" rx="1" fill="#5df2c6" /><rect x="30" y="6" width="2" height="4" rx="1" fill="#5df2c6" /></svg>
+        <strong>Ankit Raj</strong>
+      </a>
+      <a class="link" href="#projects">Work</a>
+      <a class="link" href="#experience">Journey</a>
+      <a class="link" href="#skills">Capabilities</a>
+      <a class="link" href="#writing">Writing</a>
+      <a class="link" href="https://blog.ankitraj.cloud/">Blog</a>
+      <a class="cta link" href="#contact">Contact</a>
+      <button class="menu-btn" type="button" data-menu-toggle aria-controls="sheet-menu" aria-expanded="false">Menu</button>
+    </header>
+
+    <nav class="sheet-menu" id="sheet-menu" aria-label="Menu">
+      <a href="#projects">Work</a>
+      <a href="#experience">Journey</a>
+      <a href="#skills">Capabilities</a>
+      <a href="#writing">Writing</a>
+      <a href="https://blog.ankitraj.cloud/">Blog</a>
+      <a href="#contact">Contact</a>
     </nav>
 
-    <main>
-      <!-- ════════════════ HERO ════════════════ -->
-      <section id="home" class="hero">
-        <div class="hero-grain"></div>
-        <div class="hero-container">
-          <div class="hero-eyebrow reveal-up">Stockholm, Sweden</div>
-          <h1 class="hero-title">
-            <span class="reveal-up" style="--d:.1s">Building the</span><br />
-            <span class="reveal-up gradient-text" style="--d:.25s">Future of Cloud</span>
-          </h1>
-          <p class="hero-subtitle reveal-up" style="--d:.4s">
-            <span id="typed-text"></span><span class="cursor-blink">|</span>
-          </p>
-          <div class="hero-badges reveal-up" style="--d:.55s">
-            <span class="badge badge-aws"><i class="fab fa-aws"></i> AWS</span>
-            <span class="badge badge-azure"><i class="fab fa-microsoft"></i> Azure</span>
-            <span class="badge badge-gcp"><i class="fab fa-google"></i> GCP</span>
-          </div>
-          <div class="hero-cta reveal-up" style="--d:.7s">
-            <a href="#projects" class="btn-primary">View Work</a>
-            <a href="./assets/Profile.pdf" target="_blank" class="btn-outline"><i class="fas fa-download"></i> Resume</a>
-          </div>
-          <div class="hero-social reveal-up" style="--d:.85s">
-            <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
-            <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
-            <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener" aria-label="X / Twitter"><i class="fab fa-x-twitter"></i></a>
-            <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener" aria-label="Medium"><i class="fab fa-medium"></i></a>
-          </div>
-        </div>
-        <div class="scroll-hint">
-          <div class="scroll-mouse"><span></span></div>
-          <p>Scroll to explore</p>
-        </div>
-      </section>
-
-      <!-- ════════════════ ABOUT ════════════════ -->
-      <section id="about" class="section">
-        <div class="container">
-          <div class="section-label reveal-up">01 / About</div>
-          <div class="about-grid">
-            <div class="about-photo reveal-up">
-              <img src="img/ankit.png" alt="Ankit Raj" />
-              <div class="photo-border"></div>
-            </div>
-            <div class="about-text">
-              <h2 class="section-heading reveal-up">Cloud & AI Tech Executive driving enterprise innovation</h2>
-              <p class="reveal-up">I help build the legacy apps of tomorrow, today. Driving innovation through secure, scalable cloud & AI-powered solutions, leveraging expertise across Microsoft Azure, Google Cloud Platform and AWS.</p>
-              <p class="reveal-up"><strong>Key Specializations:</strong> Cloud Strategy & Governance · Multi-Cloud Infrastructure · Multi-AI Agents in Production · FinOps at Scale · MLOps · Secure DevOps</p>
-              <div class="about-stats reveal-up">
-                <div class="mini-stat"><span class="mini-stat-num" data-count="10">0</span><span class="mini-stat-label">Years</span></div>
-                <div class="mini-stat"><span class="mini-stat-num" data-count="3">0</span><span class="mini-stat-label">Clouds</span></div>
-                <div class="mini-stat"><span class="mini-stat-num" data-count="50">0</span><span class="mini-stat-label">Projects</span></div>
-                <div class="mini-stat"><span class="mini-stat-num" data-count="200">0</span><span class="mini-stat-label">Teams</span></div>
+    <main id="main">
+      <!-- ═══════════ HERO → the pod's window grows into the next scene ═══════════ -->
+      <section class="stage" id="home" aria-labelledby="hero-title">
+        <div class="stage-pin">
+          <div class="scene-hero on-dark">
+            <div class="hero-copy">
+              <p class="mono eyebrow">Lead Cloud Architect · Stockholm</p>
+              <h1 id="hero-title">Platforms enterprises <em>ride on.</em></h1>
+              <p class="lede">
+                Ten years across AWS, Azure and Google Cloud. Now building developer platforms, agentic AI and FinOps
+                for a global fashion retailer.
+              </p>
+              <div class="hero-actions">
+                <a class="btn btn-solid" href="#projects">Selected work <svg class="i" aria-hidden="true"><use href="#arrow-dn" /></svg></a>
+                <a class="btn" href="./assets/Profile.pdf" target="_blank" rel="noopener">Resume <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a>
               </div>
+            </div>
+
+            <div class="road" aria-hidden="true">
+              <div class="road-plane"><div class="road-lines"></div></div>
+            </div>
+
+            <div class="pod-wrap" aria-hidden="true">
+              <svg class="pod" viewBox="0 0 640 250">
+                <use href="#pod-art" />
+                <use class="glow" href="#pod-lights" />
+                <rect class="pod-window" x="214" y="80" width="212" height="72" rx="31" fill="none" />
+              </svg>
+            </div>
+            <p class="mono hint" aria-hidden="true">Scroll</p>
+          </div>
+
+          <div class="scene-frame on-light">
+            <div class="frame-inner">
+              <p class="mono">How I work</p>
+              <p class="manifesto">Large companies don't need more cloud services. They need fewer decisions per team. I work in the layer between: a developer platform that makes the secure, governed, cost-aware path the easy one, on more than one cloud.</p>
+              <ul class="chips" aria-label="Clouds">
+                <li class="chip">AWS</li>
+                <li class="chip">Azure</li>
+                <li class="chip">Google Cloud</li>
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ════════════════ EXPERIENCE ════════════════ -->
-      <section id="experience" class="section section-alt">
-        <div class="container">
-          <div class="section-label reveal-up">02 / Experience</div>
-          <h2 class="section-heading reveal-up">Professional Journey</h2>
-          <div class="timeline">
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2024 — Present</div>
-              <div class="tl-card">
-                <h3>Lead Cloud Architect</h3>
-                <h4>Global Fashion Retail</h4>
-                <p>Multi-agent AI workflows with MCP tools & RAG for incident response and security governance. Led Microsoft Foundry & GCP Vertex AI platforms. RFP evaluation for AWS vs Azure cloud strategy. Multi-million SEK FinOps cost optimization.</p>
-                <div class="tags"><span>Agentic AI</span><span>MCP</span><span>RAG</span><span>Microsoft Foundry</span><span>GCP Vertex AI</span><span>FinOps</span><span>Enterprise Architecture</span></div>
-              </div>
+      <section class="facts on-light" aria-label="At a glance">
+        <div class="wrap">
+          <ul>
+            <li><strong>10</strong><span>years building on AWS, Azure and Google Cloud, since 2016</span></li>
+            <li><strong>200+</strong><span>product teams on the multi-model AI platform I architected</span></li>
+            <li><strong>−70%</strong><span>API latency after moving AML/KYC from on-prem to AWS serverless</span></li>
+            <li><strong>1st</strong><span>place at Enterprise AWS Game Day, 2018</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ═══════════ WORK ═══════════ -->
+      <section id="projects" class="sheet s1 on-dark" aria-labelledby="work-title">
+        <div class="wrap">
+          <div class="sheet-head">
+            <p class="mono">Selected work</p>
+            <h2 id="work-title">What I've built</h2>
+            <p>Enterprise platforms I led, and the open-source projects I build on my own time.</p>
+          </div>
+
+          <div class="stack">
+            <article class="card" style="--i: 0">
+              <span class="mono">Enterprise AI</span>
+              <h3>Enterprise AI platform</h3>
+              <p>Azure AI Foundry and Vertex AI as one platform. Multi-model orchestration across OpenAI, Claude and Gemini for 200+ product teams.</p>
+              <ul class="chips"><li class="tag">Microsoft Foundry</li><li class="tag">Vertex AI</li><li class="tag">Claude</li><li class="tag">Gemini</li></ul>
+            </article>
+            <article class="card" style="--i: 1">
+              <span class="mono">Enterprise</span>
+              <h3>FinOps at scale</h3>
+              <p>Multi-million SEK of cloud cost optimisation. Enterprise FinOps adoption, with multi-agent AI orchestration and Azure Fabric analytics behind cost management.</p>
+              <ul class="chips"><li class="tag">FinOps</li><li class="tag">Multi-agent AI</li><li class="tag">Azure Fabric</li><li class="tag">GCP</li></ul>
+            </article>
+            <article class="card" style="--i: 2">
+              <span class="mono">Enterprise</span>
+              <h3>Global cloud backbone</h3>
+              <p>Azure and Google Cloud at enterprise scale. Cloud governance with Azure Policy enforced at management-group level.</p>
+              <ul class="chips"><li class="tag">Azure</li><li class="tag">Google Cloud</li><li class="tag">Governance</li></ul>
+            </article>
+          </div>
+
+          <div class="more">
+            <h3>And more</h3>
+            <div class="filters" role="group" aria-label="Filter projects">
+              <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+              <button class="filter" type="button" data-filter="enterprise" aria-pressed="false">Enterprise</button>
+              <button class="filter" type="button" data-filter="opensource" aria-pressed="false">Open source</button>
+              <button class="filter" type="button" data-filter="ai" aria-pressed="false">AI &amp; RAG</button>
             </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2023 — 2024</div>
-              <div class="tl-card">
-                <h3>Lead Software Engineer — Azure Engineering</h3>
-                <h4>Global Fashion Retail</h4>
-                <p>Engineering H&M's cloud backbone on Azure & Google Cloud. Building Internal Developer Platform. Cloud governance with Azure Policies & Sentinel. SAP LeanIX, Zachman & TOGAF for enterprise architecture. Evaluating OpenAI, Claude & Gemini LLMs for DX.</p>
-                <div class="tags"><span>Azure</span><span>Google Cloud</span><span>Azure Policies</span><span>Sentinel</span><span>SAP LeanIX</span><span>Zachman</span><span>TOGAF</span><span>OpenAI</span><span>Claude</span><span>Gemini</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2020 — 2023</div>
-              <div class="tl-card">
-                <h3>Senior Software Engineer</h3>
-                <h4>Global Fashion Retail</h4>
-                <p>Zero Trust architecture with functional programming. Scalable GraphQL & REST APIs. Multi-Cloud API platform with Azure Gateways on GKE.</p>
-                <div class="tags"><span>GraphQL</span><span>TypeScript</span><span>GitHub Actions</span><span>Kubernetes</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2020</div>
-              <div class="tl-card">
-                <h3>Cloud Consultant — AML/KYC Modernisation (POC)</h3>
-                <h4>Cognizant — Ikano Bank</h4>
-                <p>Migrated AML & KYC APIs from Axway on-prem to AWS serverless. Lambda, Cognito, API Gateway, CloudWatch. Curity to Cognito identity migration. AWS Organisations for governance & billing. 70% latency reduction.</p>
-                <div class="tags"><span>AWS</span><span>Lambda</span><span>Cognito</span><span>API Gateway</span><span>CloudWatch</span><span>Terraform</span><span>GitHub Actions</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2019 — 2020</div>
-              <div class="tl-card">
-                <h3>DevOps Engineer Consultant</h3>
-                <h4>Volvo Cars</h4>
-                <p>Azure DevOps, CI/CD, OpenShift & Kubernetes monitoring with ELK stack and Grafana on AKS.</p>
-                <div class="tags"><span>Azure DevOps</span><span>OpenShift</span><span>Kubernetes</span><span>Grafana</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2019 - 2020</div>
-              <div class="tl-card">
-                <h3>Cloud DevOps Engineer</h3>
-                <h4>Cognizant</h4>
-                <p>AWS cloud architectures for 5+ enterprise clients. CI/CD pipelines with CodePipeline, Docker, ECS/Fargate. React Cloud Management Dashboard.</p>
-                <div class="tags"><span>AWS</span><span>Docker</span><span>ECS</span><span>React</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2016 - 2019</div>
-              <div class="tl-card">
-                <h3>Cloud Developer</h3>
-                <h4>Cognizant</h4>
-                <p>Automated resource tagging and policy governance across AWS & Azure using Config Rules, Azure Policy, and Lambda. Won 1st prize at Enterprise AWS Game Day 2018.</p>
-                <div class="tags"><span>AWS</span><span>Azure Policy</span><span>Lambda</span><span>Python</span></div>
-              </div>
-            </div>
-            <div class="tl-item reveal-up">
-              <div class="tl-date">2012 — 2016</div>
-              <div class="tl-card">
-                <h3>B.Tech Computer Science</h3>
-                <h4>Galgotias University</h4>
-                <p>Specialization in Cloud Computing & Virtualization. Android-IoT Heart Rate Monitor. Big Data Analytics for Twitter.</p>
-                <div class="tags"><span>Cloud Computing</span><span>IoT</span><span>Big Data</span></div>
-              </div>
+            <p class="mono count" id="work-count" role="status">Showing 8 of 8</p>
+
+            <div class="rows">
+              <article class="row" data-category="enterprise">
+                <span class="mono kind">Enterprise</span>
+                <h4>Internal developer platform</h4>
+                <p>Self-service Azure engineering platform, with Event Grid and Azure Functions notification workflows written in TypeScript.</p>
+                <p class="meta">TypeScript, Azure Functions, Event Grid</p>
+              </article>
+              <article class="row" data-category="enterprise">
+                <span class="mono kind">Enterprise</span>
+                <h4>Zero Trust microservices</h4>
+                <p>GraphQL and REST APIs built with functional programming, fronted by Azure API gateways running on GKE for multi-cloud integration.</p>
+                <p class="meta">Zero Trust, GraphQL, GKE</p>
+              </article>
+              <article class="row" data-category="enterprise">
+                <span class="mono kind">Enterprise</span>
+                <h4>Enterprise monitoring</h4>
+                <p>ELK and Grafana on AKS, with OpenShift and Kubernetes cluster monitoring for digital enablement at Volvo Cars.</p>
+                <p class="meta">Elasticsearch, Grafana, AKS</p>
+              </article>
+              <article class="row" data-category="enterprise">
+                <span class="mono kind">Enterprise</span>
+                <h4>Ikano Bank: AML/KYC to serverless</h4>
+                <p>Moved AML and KYC APIs from an on-prem Axway gateway to AWS Lambda, Cognito and API Gateway, with Terraform and AWS Organisations for governance. 70% lower latency.</p>
+                <p class="meta">AWS, Lambda, Cognito, Terraform, CloudWatch</p>
+              </article>
+              <article class="row is-link" data-category="opensource ai">
+                <span class="mono kind">Open source</span>
+                <h4><a href="https://github.com/restlessankyyy/rubin-vscode" target="_blank" rel="noopener">Rubin, Claude for VS Code <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></h4>
+                <p>A fully local AI coding assistant on Ollama. Streaming chat, a 14-tool agent mode, MCP servers and inline completions, with nothing leaving the machine.</p>
+                <p class="meta">TypeScript, VS Code, Ollama, MCP</p>
+              </article>
+              <article class="row is-link" data-category="opensource ai">
+                <span class="mono kind">Open source</span>
+                <h4><a href="https://github.com/restlessankyyy/openclaw-tesla" target="_blank" rel="noopener">OpenClaw Tesla <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></h4>
+                <p>An AI agent plugin for the Tesla Fleet API. 21 voice actions for lock, climate, charging and sentry, with auto-wake and multi-vehicle support.</p>
+                <p class="meta">TypeScript, Tesla Fleet API, OAuth</p>
+              </article>
+              <article class="row is-link" data-category="ai">
+                <span class="mono kind">AI / RAG</span>
+                <h4><a href="https://github.com/TheCloudHub/wayfinder" target="_blank" rel="noopener">TheCloudHub Wayfinder <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></h4>
+                <p>A developer-onboarding RAG assistant for organisational knowledge, cloud guides and FinOps guardrails. Retrieves from Amazon S3 Vectors and answers with Bedrock Nova 2 Lite on AWS Lambda.</p>
+                <p class="meta">RAG, Bedrock, S3 Vectors, MCP, Terraform</p>
+              </article>
+              <article class="row is-link" data-category="opensource ai">
+                <span class="mono kind">Open source · Multi-agent</span>
+                <h4><a href="https://github.com/restlessankyyy/my-portfolio-app/tree/main/scripts/agent" target="_blank" rel="noopener">Agentic resume pipeline <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></h4>
+                <p>Four agents analyse a job description, map relevant experience, tailor the resume and score ATS fit in a feedback loop. Runs on Azure OpenAI or Anthropic.</p>
+                <p class="meta">Multi-agent, Azure AI Foundry, Anthropic, Node.js</p>
+              </article>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ════════════════ CERTIFICATIONS (marquee) ════════════════ -->
-      <section class="marquee-section">
-        <div class="marquee">
-          <div class="marquee-track">
-            <span>Azure Fundamentals (AZ-900)</span><span class="marquee-dot">·</span>
-            <span>MCP: Exam 533 Azure Infrastructure</span><span class="marquee-dot">·</span>
-            <span>AWS DevOps Engineer Pro</span><span class="marquee-dot">·</span>
-            <span>AWS Developer Associate</span><span class="marquee-dot">·</span>
-            <span>OpenHack: AI Knowledge Mining</span><span class="marquee-dot">·</span>
-            <span>OpenHack: Containers</span><span class="marquee-dot">·</span>
-            <span>OpenHack: Security & Identity</span><span class="marquee-dot">·</span>
-            <span>OpenHack: DevOps</span><span class="marquee-dot">·</span>
-            <span>Google India Udacity Scholar</span><span class="marquee-dot">·</span>
-            <span>Potential Orbit Shifter</span><span class="marquee-dot">·</span>
-            <span>Azure Fundamentals (AZ-900)</span><span class="marquee-dot">·</span>
-            <span>MCP: Exam 533 Azure Infrastructure</span><span class="marquee-dot">·</span>
-            <span>AWS DevOps Engineer Pro</span><span class="marquee-dot">·</span>
-            <span>AWS Developer Associate</span><span class="marquee-dot">·</span>
-            <span>OpenHack: AI Knowledge Mining</span><span class="marquee-dot">·</span>
-            <span>OpenHack: Containers</span><span class="marquee-dot">·</span>
-            <span>OpenHack: Security & Identity</span><span class="marquee-dot">·</span>
-            <span>OpenHack: DevOps</span><span class="marquee-dot">·</span>
-            <span>Google India Udacity Scholar</span><span class="marquee-dot">·</span>
-            <span>Potential Orbit Shifter</span><span class="marquee-dot">·</span>
+      <!-- ═══════════ JOURNEY ═══════════ -->
+      <section id="experience" class="sheet s2 on-light" aria-labelledby="exp-title">
+        <div class="wrap">
+          <div class="sheet-head">
+            <p class="mono">Experience</p>
+            <h2 id="exp-title">The route so far</h2>
+            <p>Ten years, one direction: closer to the platform every time.</p>
+          </div>
+
+          <div class="route">
+            <span class="route-line" aria-hidden="true"></span>
+            <span class="route-fill" aria-hidden="true"></span>
+            <span class="route-pod" aria-hidden="true"></span>
+            <ol>
+            <li class="stop">
+              <time>2024 — Present</time>
+              <h3>Lead Cloud Architect</h3>
+              <span class="org">Global Fashion Retail</span>
+              <p>Multi-agent AI workflows with MCP tools and RAG for incident response and security governance. Led the Microsoft Foundry and GCP Vertex AI platforms. RFP evaluation for the AWS vs Azure cloud strategy. Multi-million SEK FinOps cost optimisation.</p>
+              <p class="meta">Agentic AI, MCP, RAG, Microsoft Foundry, Vertex AI, FinOps, enterprise architecture</p>
+            </li>
+            <li class="stop">
+              <time>2023 — 2024</time>
+              <h3>Lead Software Engineer, Azure Engineering</h3>
+              <span class="org">Global Fashion Retail</span>
+              <p>Engineered the cloud backbone on Azure and Google Cloud. Built the Internal Developer Platform. Cloud governance with Azure Policy and Sentinel. Enterprise architecture with SAP LeanIX, Zachman and TOGAF. Evaluated OpenAI, Claude and Gemini for developer experience.</p>
+              <p class="meta">Azure, Google Cloud, Sentinel, SAP LeanIX, TOGAF, OpenAI, Claude, Gemini</p>
+            </li>
+            <li class="stop">
+              <time>2020 — 2023</time>
+              <h3>Senior Software Engineer</h3>
+              <span class="org">Global Fashion Retail</span>
+              <p>Zero Trust architecture with functional programming. Scalable GraphQL and REST APIs. A multi-cloud API platform with Azure gateways on GKE.</p>
+              <p class="meta">GraphQL, TypeScript, GitHub Actions, Kubernetes</p>
+            </li>
+            <li class="stop">
+              <time>2020</time>
+              <h3>Cloud Consultant, AML/KYC modernisation (POC)</h3>
+              <span class="org">Cognizant · Ikano Bank</span>
+              <p>Migrated AML and KYC APIs from Axway on-prem to AWS serverless: Lambda, Cognito, API Gateway and CloudWatch. Curity to Cognito identity migration. AWS Organisations for governance and billing. 70% latency reduction.</p>
+              <p class="meta">AWS, Lambda, Cognito, API Gateway, Terraform, GitHub Actions</p>
+            </li>
+            <li class="stop">
+              <time>2019 — 2020</time>
+              <h3>DevOps Engineer Consultant</h3>
+              <span class="org">Volvo Cars</span>
+              <p>Azure DevOps and CI/CD. OpenShift and Kubernetes monitoring with ELK and Grafana on AKS.</p>
+              <p class="meta">Azure DevOps, OpenShift, Kubernetes, Grafana</p>
+            </li>
+            <li class="stop">
+              <time>2019 — 2020</time>
+              <h3>Cloud DevOps Engineer</h3>
+              <span class="org">Cognizant</span>
+              <p>AWS architectures for 5+ enterprise clients. CI/CD with CodePipeline, Docker and ECS/Fargate. A React cloud management dashboard.</p>
+              <p class="meta">AWS, Docker, ECS, React</p>
+            </li>
+            <li class="stop">
+              <time>2016 — 2019</time>
+              <h3>Cloud Developer</h3>
+              <span class="org">Cognizant</span>
+              <p>Automated resource tagging and policy governance across AWS and Azure with Config Rules, Azure Policy and Lambda. 1st place at Enterprise AWS Game Day 2018.</p>
+              <p class="meta">AWS, Azure Policy, Lambda, Python</p>
+            </li>
+            <li class="stop">
+              <time>2012 — 2016</time>
+              <h3>B.Tech, Computer Science</h3>
+              <span class="org">Galgotias University</span>
+              <p>Specialised in cloud computing and virtualisation. Built an Android-IoT heart rate monitor and a big-data analytics project on Twitter.</p>
+            </li>
+            </ol>
           </div>
         </div>
       </section>
 
-      <!-- ════════════════ SKILLS ════════════════ -->
-      <section id="skills" class="section">
-        <div class="container">
-          <div class="section-label reveal-up">03 / Skills</div>
-          <h2 class="section-heading reveal-up">Technologies & Platforms</h2>
-          <div class="skills-grid">
-            <div class="skill-card reveal-up">
-              <div class="skill-icon"><i class="fab fa-aws"></i></div>
+      <!-- ═══════════ CAPABILITIES ═══════════ -->
+      <section id="skills" class="sheet s3 on-dark" aria-labelledby="caps-title">
+        <div class="wrap">
+          <div class="sheet-head">
+            <p class="mono">Capabilities</p>
+            <h2 id="caps-title">Three clouds, one toolkit</h2>
+          </div>
+
+          <div class="caps">
+            <div>
               <h3>AWS</h3>
-              <ul><li>Solutions Architecture</li><li>EC2 · Lambda · Fargate</li><li>RDS · DynamoDB</li><li>VPC · CloudFormation</li></ul>
+              <ul class="chips"><li class="chip">Solutions architecture</li><li class="chip">EC2</li><li class="chip">Lambda</li><li class="chip">Fargate</li><li class="chip">RDS</li><li class="chip">DynamoDB</li><li class="chip">VPC</li><li class="chip">CloudFormation</li></ul>
             </div>
-            <div class="skill-card reveal-up">
-              <div class="skill-icon"><i class="fab fa-microsoft"></i></div>
+            <div>
               <h3>Azure</h3>
-              <ul><li>Microsoft Foundry</li><li>Functions · App Service</li><li>Cosmos DB · SQL</li><li>Entra ID · Security</li></ul>
+              <ul class="chips"><li class="chip">Microsoft Foundry</li><li class="chip">Functions</li><li class="chip">App Service</li><li class="chip">Cosmos DB</li><li class="chip">SQL</li><li class="chip">Entra ID</li><li class="chip">Security</li></ul>
             </div>
-            <div class="skill-card reveal-up">
-              <div class="skill-icon"><i class="fab fa-google"></i></div>
+            <div>
               <h3>Google Cloud</h3>
-              <ul><li>GKE · Cloud Run</li><li>Vertex AI · BigQuery</li><li>Pub/Sub · Dataflow</li><li>Compute Engine</li></ul>
+              <ul class="chips"><li class="chip">GKE</li><li class="chip">Cloud Run</li><li class="chip">Vertex AI</li><li class="chip">BigQuery</li><li class="chip">Pub/Sub</li><li class="chip">Dataflow</li><li class="chip">Compute Engine</li></ul>
             </div>
-            <div class="skill-card reveal-up">
-              <div class="skill-icon"><i class="fas fa-cubes"></i></div>
-              <h3>DevOps & Infra</h3>
-              <ul><li>Kubernetes · Docker</li><li>Terraform · Bicep</li><li>GitHub Actions · CI/CD</li><li>Grafana · ELK</li></ul>
+            <div>
+              <h3>Platform &amp; delivery</h3>
+              <ul class="chips"><li class="chip">Kubernetes</li><li class="chip">Docker</li><li class="chip">Terraform</li><li class="chip">Bicep</li><li class="chip">GitHub Actions</li><li class="chip">CI/CD</li><li class="chip">Grafana</li><li class="chip">ELK</li></ul>
             </div>
+          </div>
+
+          <div class="certs">
+            <h3>Certifications</h3>
+            <ul class="chips">
+              <li class="chip">AWS DevOps Engineer Professional</li>
+              <li class="chip">AWS Developer Associate</li>
+              <li class="chip">Azure Fundamentals (AZ-900)</li>
+              <li class="chip">MCP: Exam 533, Azure Infrastructure</li>
+              <li class="chip">OpenHack: AI Knowledge Mining</li>
+              <li class="chip">OpenHack: Containers</li>
+              <li class="chip">OpenHack: Security &amp; Identity</li>
+              <li class="chip">OpenHack: DevOps</li>
+              <li class="chip">Google India Udacity Scholar</li>
+              <li class="chip">Potential Orbit Shifter</li>
+            </ul>
           </div>
         </div>
       </section>
 
-      <!-- ════════════════ PROJECTS ════════════════ -->
-      <section id="projects" class="section section-alt">
-        <div class="container">
-          <div class="section-label reveal-up">04 / Work</div>
-          <h2 class="section-heading reveal-up">Projects & Solutions</h2>
-
-          <div class="project-filters reveal-up">
-            <button class="filter-btn active" data-filter="all">All</button>
-            <button class="filter-btn" data-filter="enterprise">Enterprise</button>
-            <button class="filter-btn" data-filter="opensource">Open Source</button>
-            <button class="filter-btn" data-filter="ai">AI Agents & RAG</button>
+      <!-- ═══════════ WRITING ═══════════ -->
+      <section id="writing" class="sheet s4 on-light" aria-labelledby="writing-title">
+        <div class="wrap">
+          <div class="sheet-head">
+            <p class="mono">Writing</p>
+            <h2 id="writing-title">Notes from the cloud</h2>
+            <p>Working notes on cloud, platforms and AI.</p>
           </div>
 
-          <div class="projects-grid">
+          <p class="mono group-label">On the blog</p>
+          <div class="posts">
+            <article class="post">
+              <h3><a href="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/">Tracking Databricks spend with system tables, a budget and a dashboard as code</a></h3>
+              <span class="mono where">Blog <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>The billing system tables, a join to list prices, a budget check and a FinOps dashboard deployed with an Asset Bundle.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://blog.ankitraj.cloud/aws/aws-reinvent-2026-recap/">AWS re:Invent 2026: the announcements I'd actually act on</a></h3>
+              <span class="mono where">Blog <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Open-weights models on Bedrock, spend limits per IAM role, guardrails for agents, and what I plan to try.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://blog.ankitraj.cloud/">All posts on blog.ankitraj.cloud</a></h3>
+              <span class="mono where">Blog <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+            </article>
+          </div>
 
-            <!-- 1 — Microsoft Foundry -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder ai-grad">
-                <i class="fas fa-brain"></i>
-                <div class="card-overlay">
-                  <a href="https://www.linkedin.com/in/raj-ankit" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise AI</span>
-                <h3>Enterprise AI Platform</h3>
-                <p>Azure AI platforms & Vertex AI revolutionising enterprise scaling. Multi-model orchestration with OpenAI, Claude & Gemini for 200+ product teams.</p>
-                <div class="tags"><span>Microsoft Foundry</span><span>Vertex AI</span><span>Claude</span><span>Gemini</span><span>ML</span></div>
-              </div>
-            </div>
-
-            <!-- 2 — FinOps -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder finops-grad">
-                <i class="fas fa-chart-line"></i>
-                <div class="card-overlay">
-                  <a href="https://www.finops.org/" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise</span>
-                <h3>Enterprise FinOps at Scale</h3>
-                <p>Multi-million dollar cost optimisation. Enterprise FinOps adoption with multi-agentic AI orchestration and Azure Fabric analytics transforming cloud cost management.</p>
-                <div class="tags"><span>FinOps</span><span>Multi-Agentic AI</span><span>Azure Fabric</span><span>Azure</span><span>GCP</span></div>
-              </div>
-            </div>
-
-            <!-- 3 — Multi-Cloud -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder cloud-grad">
-                <i class="fas fa-cloud"></i>
-                <div class="card-overlay">
-                  <a href="https://www.ankitraj.cloud" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                  <a href="https://github.com/restlessankyyy" target="_blank"><i class="fab fa-github"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise</span>
-                <h3>Global Cloud Backbone</h3>
-                <p>Azure & Google Cloud at enterprise scale. Cloud Governance, Azure Policies at Management Group level.</p>
-                <div class="tags"><span>Azure</span><span>Google Cloud</span><span>Governance</span></div>
-              </div>
-            </div>
-
-            <!-- 4 — IDP -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder dev-grad">
-                <i class="fas fa-terminal"></i>
-                <div class="card-overlay">
-                  <a href="https://azure.microsoft.com/en-us/solutions/dev-test/" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise</span>
-                <h3>Internal Developer Platform</h3>
-                <p>Self-service Azure Engineering platform. EventGrid + Azure Functions notification workflows in TypeScript.</p>
-                <div class="tags"><span>TypeScript</span><span>Azure Functions</span><span>EventGrid</span></div>
-              </div>
-            </div>
-
-            <!-- 5 — Zero Trust -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder security-grad">
-                <i class="fas fa-shield-alt"></i>
-                <div class="card-overlay">
-                  <a href="https://www.microsoft.com/en-us/security/business/zero-trust" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise</span>
-                <h3>Zero Trust Microservices</h3>
-                <p>GraphQL & REST APIs with functional programming. Azure API Gateways on GKE for multi-cloud integration.</p>
-                <div class="tags"><span>Zero Trust</span><span>GraphQL</span><span>GKE</span></div>
-              </div>
-            </div>
-
-            <!-- 6 — Volvo Monitoring -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder monitor-grad">
-                <i class="fas fa-desktop"></i>
-                <div class="card-overlay">
-                  <a href="https://www.elastic.co/" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge">Enterprise</span>
-                <h3>Enterprise Monitoring</h3>
-                <p>ELK stack & Grafana on AKS. OpenShift & Kubernetes cluster monitoring for digital enablement.</p>
-                <div class="tags"><span>Elasticsearch</span><span>Grafana</span><span>AKS</span></div>
-              </div>
-            </div>
-
-            <!-- 7 — Ikano Cloud Migration -->
-            <div class="project-card" data-category="enterprise">
-              <div class="card-img placeholder ikano-grad">
-                <i class="fas fa-cloud-upload-alt"></i>
-                <div class="card-overlay">
-                  <a href="https://www.linkedin.com/in/raj-ankit" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge ai-badge">Enterprise</span>
-                <h3>Ikano Bank — AML/KYC Serverless Migration</h3>
-                <p>Migration of AML &amp; KYC APIs from Axway on-prem API gateway to AWS serverless. Lambda, Cognito, API Gateway, IAM, DynamoDB with Terraform IaC. Curity to AWS Cognito identity migration. AWS Organisations for governance &amp; billing. CloudWatch observability. 70% latency reduction.</p>
-                <div class="tags"><span>AWS</span><span>Lambda</span><span>Cognito</span><span>AML/KYC</span><span>API Gateway</span><span>CloudWatch</span><span>GitHub Actions</span><span>Terraform</span></div>
-              </div>
-            </div>
-
-            <!-- 8 — Rubin VS Code -->
-            <div class="project-card" data-category="opensource ai">
-              <div class="card-img placeholder rubin-grad">
-                <i class="fas fa-code"></i>
-                <div class="card-overlay">
-                  <a href="https://github.com/restlessankyyy/rubin-vscode" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                  <a href="https://github.com/restlessankyyy/rubin-vscode" target="_blank"><i class="fab fa-github"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge oss-badge">Open Source</span>
-                <h3>Rubin — Claude for VS Code</h3>
-                <p>100% local AI coding assistant on Ollama. Streaming chat, 14-tool agent mode, MCP servers, inline completions — privacy-first.</p>
-                <div class="tags"><span>TypeScript</span><span>VS Code</span><span>Ollama</span><span>Claude</span></div>
-              </div>
-            </div>
-
-            <!-- 9 — OpenClaw Tesla -->
-            <div class="project-card" data-category="opensource ai">
-              <div class="card-img placeholder tesla-grad">
-                <i class="fas fa-car"></i>
-                <div class="card-overlay">
-                  <a href="https://github.com/restlessankyyy/openclaw-tesla" target="_blank"><i class="fas fa-external-link-alt"></i></a>
-                  <a href="https://github.com/restlessankyyy/openclaw-tesla" target="_blank"><i class="fab fa-github"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge oss-badge">Open Source</span>
-                <h3>OpenClaw Tesla — AI Vehicle</h3>
-                <p>AI agent plugin for Tesla Fleet API. 21 voice actions — lock, climate, charging, sentry & more. Auto-wake, multi-vehicle.</p>
-                <div class="tags"><span>TypeScript</span><span>Tesla API</span><span>OAuth</span><span>AI Agent</span></div>
-              </div>
-            </div>
-
-            <!-- 10 — TheCloudHub Wayfinder -->
-            <div class="project-card" data-category="ai">
-              <div class="card-img placeholder ai-grad">
-                <i class="fas fa-compass"></i>
-                <div class="card-overlay">
-                  <a href="https://github.com/TheCloudHub/wayfinder" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i></a>
-                  <a href="https://github.com/TheCloudHub/wayfinder" target="_blank" rel="noopener"><i class="fab fa-github"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge ai-badge">AI / RAG</span>
-                <h3>TheCloudHub Wayfinder</h3>
-                <p>Developer-onboarding RAG assistant for organizational knowledge, cloud guides, and FinOps guardrails. Ingests web and read-only MCP sources, retrieves from Amazon S3 Vectors, and answers with Bedrock Nova 2 Lite on AWS Lambda.</p>
-                <div class="tags"><span>RAG</span><span>Amazon Bedrock</span><span>S3 Vectors</span><span>MCP</span><span>AWS Lambda</span><span>Terraform</span></div>
-              </div>
-            </div>
-
-            <!-- 11 — Agentic Resume Pipeline -->
-            <div class="project-card" data-category="opensource ai">
-              <div class="card-img placeholder rubin-grad">
-                <i class="fas fa-robot"></i>
-                <div class="card-overlay">
-                  <a href="https://github.com/restlessankyyy/my-portfolio-app/tree/main/scripts/agent" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i></a>
-                  <a href="https://github.com/restlessankyyy/my-portfolio-app/tree/main/scripts/agent" target="_blank" rel="noopener"><i class="fab fa-github"></i></a>
-                </div>
-              </div>
-              <div class="card-body">
-                <span class="card-badge oss-badge">Open Source · Multi-Agent</span>
-                <h3>Agentic Resume Pipeline</h3>
-                <p>Four collaborating agents analyze a job description, map relevant experience, tailor resume content, and score ATS fit in a feedback loop. Supports Azure OpenAI and Anthropic, with PDF and scoring-report outputs.</p>
-                <div class="tags"><span>Multi-Agent AI</span><span>Azure AI Foundry</span><span>Anthropic</span><span>ATS</span><span>Node.js</span></div>
-              </div>
-            </div>
-
+          <p class="mono group-label">Elsewhere</p>
+          <div class="posts">
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/why-finops-is-failing-the-enterprise-and-what-should-replace-it-6e0d4c429e68" target="_blank" rel="noopener">Why FinOps is failing the enterprise</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Enterprise FinOps implementation and cloud cost governance.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/google-just-compressed-ai-to-3-bits-with-zero-accuracy-loss-heres-how-turboquant-works-cd51eb6cd649" target="_blank" rel="noopener">Google just compressed AI to 3 bits</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>A deep dive into TurboQuant KV cache compression.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/i-gave-an-ai-agent-root-access-to-a-sandboxed-linux-box-it-didnt-end-how-i-expected-c17e94c77f15" target="_blank" rel="noopener">I gave an AI agent root access to a sandboxed Linux box</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>An agent experiment that didn't end how I expected.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://faun.pub/what-is-kubernetes-cb357c4f8186" target="_blank" rel="noopener">What is Kubernetes?</a></h3>
+              <span class="mono where">FAUN <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Container orchestration and management.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/how-did-i-build-and-deploy-my-recent-app-on-cloud-run-by-google-cloud-32c070e03dec" target="_blank" rel="noopener">Building apps on Google Cloud Run</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Serverless deployment on GCP.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/how-about-experimenting-with-open-ai-dall-e-2-c2f4e690cd7b" target="_blank" rel="noopener">OpenAI experimentation with DALL-E</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>AI image generation and experimentation.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/the-future-of-quantum-computing-41a055bd5664" target="_blank" rel="noopener">The future of quantum computing</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Emerging quantum technologies.</p>
+            </article>
+            <article class="post">
+              <h3><a href="https://medium.com/@restlessankyyy/azure-devops-is-the-new-vsts-417b9b33fc25" target="_blank" rel="noopener">Azure DevOps is the new VSTS</a></h3>
+              <span class="mono where">Medium <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></span>
+              <p>Microsoft Azure DevOps as a service.</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <!-- ════════════════ PUBLICATIONS ════════════════ -->
-      <section class="section">
-        <div class="container">
-          <div class="section-label reveal-up">05 / Writing</div>
-          <h2 class="section-heading reveal-up">Publications</h2>
-          <div class="pub-grid">
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/why-finops-is-failing-the-enterprise-and-what-should-replace-it-6e0d4c429e68" target="_blank">
-              <span class="pub-accent" style="--c:#f59e0b"></span>
-              <h4>Why FinOps Is Failing the Enterprise</h4>
-              <p>Enterprise FinOps implementation and cloud cost governance</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/google-just-compressed-ai-to-3-bits-with-zero-accuracy-loss-heres-how-turboquant-works-cd51eb6cd649" target="_blank">
-              <span class="pub-accent" style="--c:#ea4335"></span>
-              <h4>Google Just Compressed AI to 3 Bits</h4>
-              <p>Deep dive into TurboQuant KV cache compression</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/i-gave-an-ai-agent-root-access-to-a-sandboxed-linux-box-it-didnt-end-how-i-expected-c17e94c77f15" target="_blank">
-              <span class="pub-accent" style="--c:#10b981"></span>
-              <h4>I Gave an AI Agent Root Access to a Sandboxed Linux Box</h4>
-              <p>AI agent experimentation gone unexpected</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://faun.pub/what-is-kubernetes-cb357c4f8186" target="_blank">
-              <span class="pub-accent" style="--c:#ff6b35"></span>
-              <h4>What is Kubernetes?</h4>
-              <p>Container orchestration and management</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/how-about-experimenting-with-open-ai-dall-e-2-c2f4e690cd7b" target="_blank">
-              <span class="pub-accent" style="--c:#00bcf2"></span>
-              <h4>OpenAI experimentation with DALL-E</h4>
-              <p>AI image generation and experimentation</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/how-did-i-build-and-deploy-my-recent-app-on-cloud-run-by-google-cloud-32c070e03dec" target="_blank">
-              <span class="pub-accent" style="--c:#4285f4"></span>
-              <h4>Building Apps on Google Cloud Run</h4>
-              <p>Serverless deployment on GCP</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/the-future-of-quantum-computing-41a055bd5664" target="_blank">
-              <span class="pub-accent" style="--c:#a855f7"></span>
-              <h4>The Future of Quantum Computing</h4>
-              <p>Emerging quantum technologies</p>
-            </a>
-            <a class="pub-card reveal-up" href="https://medium.com/@restlessankyyy/azure-devops-is-the-new-vsts-417b9b33fc25" target="_blank">
-              <span class="pub-accent" style="--c:#326ce5"></span>
-              <h4>Azure DevOps is the new VSTS</h4>
-              <p>Microsoft Azure DevOps as a service</p>
-            </a>
+      <!-- ═══════════ CONTACT ═══════════ -->
+      <section id="contact" class="sheet s5 on-dark contact" aria-labelledby="contact-title">
+        <div class="wrap">
+          <div class="sheet-head">
+            <p class="mono">Contact</p>
+            <h2 id="contact-title">Tell me what you're building</h2>
           </div>
-        </div>
-      </section>
 
-      <!-- ════════════════ CONTACT ════════════════ -->
-      <section id="contact" class="section section-alt">
-        <div class="container">
-          <div class="section-label reveal-up">06 / Contact</div>
-          <h2 class="section-heading reveal-up">Let's architect something extraordinary</h2>
-          <div class="contact-grid">
-            <div class="contact-info">
-              <div class="contact-item reveal-up">
-                <i class="fas fa-envelope"></i>
-                <div><h4>Email</h4><a href="mailto:rajankit749@gmail.com">rajankit749@gmail.com</a></div>
-              </div>
-              <div class="contact-item reveal-up">
-                <i class="fab fa-linkedin"></i>
-                <div><h4>LinkedIn</h4><a href="https://linkedin.com/in/raj-ankit" target="_blank">linkedin.com/in/raj-ankit</a></div>
-              </div>
-              <div class="contact-item reveal-up">
-                <i class="fab fa-github"></i>
-                <div><h4>GitHub</h4><a href="https://github.com/restlessankyyy" target="_blank">github.com/restlessankyyy</a></div>
-              </div>
+          <a class="mail" href="mailto:rajankit749@gmail.com">rajankit749@gmail.com</a>
+          <ul class="chips">
+            <li><a class="pill" href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener">LinkedIn <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></li>
+            <li><a class="pill" href="https://github.com/restlessankyyy" target="_blank" rel="noopener">GitHub <svg class="i" aria-hidden="true"><use href="#arrow-ur" /></svg></a></li>
+          </ul>
+
+          <form class="form" id="contact-form">
+            <div class="field">
+              <label for="f-name">Name</label>
+              <input id="f-name" type="text" name="name" autocomplete="name" required />
             </div>
-            <form class="contact-form reveal-up" id="contact-form">
-              <input type="text" name="name" placeholder="Name" required />
-              <input type="email" name="email" placeholder="Email" required />
-              <textarea name="message" rows="5" placeholder="Message" required></textarea>
-              <button type="submit" class="btn-primary">Send Message</button>
-            </form>
-          </div>
+            <div class="field">
+              <label for="f-email">Email</label>
+              <input id="f-email" type="email" name="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="f-message">Message</label>
+              <textarea id="f-message" name="message" rows="5" required></textarea>
+            </div>
+            <div class="form-row">
+              <button class="btn btn-solid" type="submit">Send message</button>
+            </div>
+            <p class="form-status" id="form-status" role="status"></p>
+          </form>
         </div>
       </section>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer">
-      <div class="container footer-inner">
-        <p>Designed & built by Ankit Raj &middot; &copy; 2026</p>
-        <div class="footer-links">
-          <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener"><i class="fab fa-github"></i></a>
-          <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener"><i class="fab fa-linkedin"></i></a>
-          <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener"><i class="fab fa-x-twitter"></i></a>
-          <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener"><i class="fab fa-medium"></i></a>
-        </div>
+    <footer class="site-footer on-dark">
+      <div class="parking">
+        <button class="honk" type="button" data-headlights aria-pressed="true" aria-label="Headlights">
+          <svg class="pod" viewBox="0 0 640 250" aria-hidden="true">
+            <use href="#pod-art" />
+            <use class="glow lights" href="#pod-lights" />
+          </svg>
+        </button>
       </div>
+      <p class="wordmark" aria-hidden="true">Ankit Raj</p>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener">X</a>
+        <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener">Medium</a>
+        <a href="https://blog.ankitraj.cloud/">Blog</a>
+        <a href="https://blog.ankitraj.cloud/feed.xml">RSS</a>
+      </nav>
+      <p class="mono legal">Stockholm, Sweden · © 2026 Ankit Raj</p>
     </footer>
 
-    <!-- Scripts -->
-    <script src="js/emailjs-config.js"></script>
-    <script src="js/enhanced-portfolio.js"></script>
     <script src="js/modern-portfolio.js"></script>
   </body>
 </html>
