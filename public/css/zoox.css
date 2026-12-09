@@ -673,12 +673,10 @@ button {
 }
 
 /* A dot beside the name. The label stays neutral, so contrast never depends on the accent. */
-.cloud,
 .beat {
   white-space: nowrap;
 }
 
-.cloud::before,
 .chip[data-cloud]::before {
   content: "";
   display: inline-block;
