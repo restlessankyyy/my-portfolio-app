@@ -427,11 +427,17 @@ class ModernPortfolio {
     // Where the pod's window sits: the light frame grows out of exactly this.
     const pin = this.pin.getBoundingClientRect();
     const win = this.win.getBoundingClientRect();
+    // Measure where the pod parks, not where it is: it may still be driving
+    // in after a hop from another page.
+    const wrap = this.win.closest(".pod-wrap");
+    const t = new DOMMatrix(getComputedStyle(wrap).transform);
+    const dx = t.m41 + wrap.offsetWidth / 2;
+    const dy = t.m42;
     this.start = {
-      top: win.top - pin.top,
-      left: win.left - pin.left,
-      right: pin.right - win.right,
-      bottom: pin.bottom - win.bottom,
+      top: win.top - dy - pin.top,
+      left: win.left - dx - pin.left,
+      right: pin.right - (win.right - dx),
+      bottom: pin.bottom - (win.bottom - dy),
       radius: win.height * 0.43,
     };
     this.period =

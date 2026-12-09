@@ -1861,7 +1861,7 @@ button {
 }
 
 .ride-go .scene-frame {
-  animation: fade 380ms var(--ease-out) 760ms both;
+  animation: fade 380ms var(--ease-out) 820ms both;
 }
 
 /* ── Motion ── */
