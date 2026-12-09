@@ -1,57 +1,13 @@
 /**
- * Blog page behaviour. Loaded as the first child of <body> so the saved
- * theme is applied before the page paints (helmet's CSP blocks inline
- * scripts, so this has to be an external file). Everything else waits for
- * DOMContentLoaded. Every feature degrades to plain HTML without JS.
+ * Blog page behaviour: reading progress, search, copy buttons, the table of
+ * contents highlight and "New" badges. Theme and the mobile menu come from
+ * theme.js and modern-portfolio.js, which the blog shares with the portfolio.
+ * Every feature degrades to plain HTML without JS.
  */
 (function () {
   "use strict";
 
-  const THEME_KEY = "portfolio-theme"; // shared with the portfolio page
   const NEW_POST_DAYS = 30;
-
-  if (localStorage.getItem(THEME_KEY) === "light") {
-    document.body.classList.add("light-mode");
-  }
-
-  function setupTheme() {
-    const btn = document.getElementById("theme-toggle");
-    if (!btn) return;
-    const icon = btn.querySelector("i");
-    const sync = () => {
-      icon.className = document.body.classList.contains("light-mode")
-        ? "fas fa-moon"
-        : "fas fa-sun";
-    };
-    sync();
-    btn.addEventListener("click", () => {
-      document.body.classList.toggle("light-mode");
-      const isLight = document.body.classList.contains("light-mode");
-      localStorage.setItem(THEME_KEY, isLight ? "light" : "dark");
-      sync();
-    });
-  }
-
-  function setupMobileNav() {
-    const toggle = document.getElementById("nav-toggle");
-    const menu = document.getElementById("nav-menu");
-    if (!toggle || !menu) return;
-    toggle.addEventListener("click", () => {
-      const open = menu.classList.toggle("active");
-      toggle.classList.toggle("active", open);
-      toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-      document.body.classList.toggle("nav-open", open);
-    });
-    menu.querySelectorAll("a").forEach((a) =>
-      a.addEventListener("click", () => {
-        menu.classList.remove("active");
-        toggle.classList.remove("active");
-        toggle.setAttribute("aria-expanded", "false");
-        document.body.classList.remove("nav-open");
-      }),
-    );
-  }
 
   function setupScrollProgress() {
     const bar = document.getElementById("scroll-progress");
@@ -128,11 +84,11 @@
   async function copyText(text, button, doneLabel) {
     try {
       await navigator.clipboard.writeText(text);
-      const original = button.innerHTML;
+      const original = button.textContent;
       button.textContent = doneLabel;
       button.classList.add("copied");
       setTimeout(() => {
-        button.innerHTML = original;
+        button.textContent = original;
         button.classList.remove("copied");
       }, 1600);
     } catch {
@@ -155,7 +111,7 @@
     if (link) {
       link.hidden = false;
       link.addEventListener("click", () =>
-        copyText(link.dataset.url, link, "✓"),
+        copyText(link.dataset.url, link, "Copied"),
       );
     }
   }
@@ -192,13 +148,11 @@
 
     // On narrow screens the TOC sits above the article: collapse it by default.
     const details = document.querySelector(".post-toc details");
-    if (details && window.matchMedia("(max-width: 1099px)").matches)
+    if (details && window.matchMedia("(max-width: 68.75rem)").matches)
       details.open = false;
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    setupTheme();
-    setupMobileNav();
     setupScrollProgress();
     setupNewBadges();
     setupSearch();

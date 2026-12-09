@@ -53,6 +53,26 @@ hljs.registerLanguage('hcl', (h) => {
 });
 
 const ROOT = path.join(__dirname, '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+
+// width/height attributes for a local PNG, so the browser reserves the space
+// before the image loads instead of shifting the text below it. Anything else
+// (remote URLs, other formats, missing files) gets none.
+function imageSizeAttrs(src) {
+  if (!/^\/(?!\/)/.test(src)) return '';
+  const file = path.resolve(PUBLIC_DIR, `.${src.split(/[?#]/)[0]}`);
+  if (!file.startsWith(PUBLIC_DIR + path.sep) || !file.toLowerCase().endsWith('.png')) return '';
+  try {
+    const header = Buffer.alloc(24);
+    const fd = fs.openSync(file, 'r');
+    fs.readSync(fd, header, 0, 24, 0);
+    fs.closeSync(fd);
+    if (header.toString('ascii', 1, 4) !== 'PNG') return '';
+    return ` width="${header.readUInt32BE(16)}" height="${header.readUInt32BE(20)}"`;
+  } catch {
+    return '';
+  }
+}
 const CONTENT_DIR = path.join(ROOT, 'content', 'blog');
 const DEFAULT_OUT = path.join(ROOT, 'public', 'blog');
 const WORDS_PER_MINUTE = 220;
@@ -83,13 +103,13 @@ const SITE = {
   author: {
     name: 'Ankit Raj',
     role: 'Multi-Cloud Solution Architect · Stockholm',
-    bio: 'I design and build cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.',
+    bio: 'I govern and architect cloud platform solutions on AWS, Azure and GCP, and write about what I learn shipping them.',
     image: '/img/ankit.jpg',
     links: [
-      { label: 'GitHub', icon: 'fab fa-github', href: 'https://github.com/restlessankyyy' },
-      { label: 'LinkedIn', icon: 'fab fa-linkedin', href: 'https://linkedin.com/in/raj-ankit' },
-      { label: 'X', icon: 'fab fa-x-twitter', href: 'https://twitter.com/ankit_raj24' },
-      { label: 'Medium', icon: 'fab fa-medium', href: 'https://medium.com/@restlessankyyy' },
+      { label: 'GitHub', href: 'https://github.com/restlessankyyy' },
+      { label: 'LinkedIn', href: 'https://linkedin.com/in/raj-ankit' },
+      { label: 'X', href: 'https://twitter.com/ankit_raj24' },
+      { label: 'Medium', href: 'https://medium.com/@restlessankyyy' },
     ],
   },
 };
@@ -219,7 +239,8 @@ function renderMarkdown(markdown) {
       },
       image({ href, title, text }) {
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
-        return `<img src="${escapeHtml(safeUrl(href, { allowMailto: false }))}" alt="${escapeHtml(text)}"${titleAttr} loading="lazy" decoding="async" />`;
+        const src = safeUrl(href, { allowMailto: false });
+        return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${titleAttr}${imageSizeAttrs(src)} loading="lazy" decoding="async" />`;
       },
       table(token) {
         // Default table markup, wrapped so wide tables scroll instead of overflowing.
@@ -310,11 +331,12 @@ function layout({ title, description, canonical, ogType = 'website', ogImage, ma
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script src="/js/theme.js"></script>
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <meta name="author" content="${escapeHtml(SITE.author.name)}" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0d100f" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
     <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE.title)}" href="/feed.xml" />
     <link rel="icon" href="/favicon.ico" />
@@ -332,51 +354,81 @@ function layout({ title, description, canonical, ogType = 'website', ogImage, ma
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="/css/modern-style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- optional: the mono face must not swap in after layout and rewrap the labels -->
+    <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&display=optional" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/zoox.css" />
     <link rel="stylesheet" href="/css/blog.css" />
 ${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n` : ''}  </head>
   <body class="blog-page">
-    <script src="/js/blog.js"></script>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="pod-art" viewBox="0 0 640 250">
+        <ellipse cx="320" cy="234" rx="262" ry="11" fill="#000" opacity="0.55" />
+        <rect x="36" y="52" width="568" height="154" rx="77" fill="#1b2220" stroke="#f2f5f3" stroke-opacity="0.2" stroke-width="2" />
+        <rect x="92" y="72" width="456" height="88" rx="44" fill="#080b0a" stroke="#f2f5f3" stroke-opacity="0.1" stroke-width="2" />
+        <path d="M206 74v84M434 74v84" stroke="#f2f5f3" stroke-opacity="0.14" stroke-width="2" />
+        <rect x="84" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="504" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="290" y="40" width="60" height="16" rx="8" fill="#27302d" />
+        <circle cx="152" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="152" cy="206" r="11" fill="#27302d" />
+        <circle cx="488" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="488" cy="206" r="11" fill="#27302d" />
+      </symbol>
+      <symbol id="pod-lights" viewBox="0 0 640 250">
+        <rect x="48" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+        <rect x="580" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+      </symbol>
+    </svg>
+
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="scroll-progress" id="scroll-progress"></div>
 
-    <nav class="navbar scrolled" id="navbar">
-      <div class="nav-container">
-        <a href="https://ankitraj.cloud" class="nav-logo">AR<span class="logo-dot">.</span></a>
-        <div class="nav-menu" id="nav-menu">
-          <a href="${SITE.portfolioUrl}" class="nav-link">Portfolio</a>
-          <a href="${SITE.portfolioUrl}/#projects" class="nav-link">Projects</a>
-          <a href="/" class="nav-link active">Blog</a>
-          <a href="${SITE.portfolioUrl}/#contact" class="nav-link">Contact</a>
-        </div>
-        <div class="nav-actions">
-          <a class="theme-toggle" href="/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
-            <i class="fas fa-sun"></i>
-          </button>
-          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
-      </div>
+    <header class="bar">
+      <a class="home" href="https://ankitraj.cloud" aria-label="Ankit Raj, home">
+        <svg viewBox="0 0 36 18" aria-hidden="true"><rect x="1" y="2" width="34" height="12" rx="6" fill="currentColor" /><circle cx="10" cy="16" r="2" fill="currentColor" /><circle cx="26" cy="16" r="2" fill="currentColor" /><rect x="4" y="6" width="2" height="4" rx="1" fill="#5df2c6" /><rect x="30" y="6" width="2" height="4" rx="1" fill="#5df2c6" /></svg>
+        <strong>Ankit Raj</strong>
+      </a>
+      <a class="link" href="${SITE.portfolioUrl}">Portfolio</a>
+      <a class="link" href="${SITE.portfolioUrl}/#projects">Work</a>
+      <a class="link" href="/" aria-current="true">Blog</a>
+      <a class="link" href="/feed.xml">RSS</a>
+      <a class="cta link" href="${SITE.portfolioUrl}/#contact">Contact</a>
+      <button class="menu-btn" type="button" data-menu-toggle aria-controls="sheet-menu" aria-expanded="false">Menu</button>
+    </header>
+
+    <nav class="sheet-menu" id="sheet-menu" aria-label="Menu">
+      <a href="${SITE.portfolioUrl}">Portfolio</a>
+      <a href="${SITE.portfolioUrl}/#projects">Work</a>
+      <a href="/">Blog</a>
+      <a href="/feed.xml">RSS</a>
+      <a href="${SITE.portfolioUrl}/#contact">Contact</a>
     </nav>
 
     <main id="main" class="blog-main">
 ${main}
     </main>
 
-    <footer class="footer">
-      <div class="container footer-inner">
-        <p>Written & built by ${escapeHtml(SITE.author.name)} &middot; <a href="/feed.xml">RSS</a></p>
-        <div class="footer-links">
-${SITE.author.links
-  .map((l) => `          <a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`)
-  .join('\n')}
-        </div>
+    <footer class="site-footer on-dark">
+      <div class="parking">
+        <button class="honk" type="button" data-headlights aria-pressed="true" aria-label="Headlights">
+          <svg class="pod" viewBox="0 0 640 250" aria-hidden="true">
+            <use href="#pod-art" />
+            <use class="glow lights" href="#pod-lights" />
+          </svg>
+        </button>
       </div>
+      <p class="wordmark" aria-hidden="true">Ankit Raj</p>
+      <nav class="footer-links" aria-label="Elsewhere">
+${SITE.author.links.map((l) => `        <a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`).join('\n')}
+        <a href="${SITE.portfolioUrl}">Portfolio</a>
+        <a href="/feed.xml">RSS</a>
+      </nav>
+      <p class="mono legal">Stockholm, Sweden · © 2027 Ankit Raj</p>
     </footer>
+
+    <script src="/js/modern-portfolio.js"></script>
+    <script src="/js/blog.js"></script>
   </body>
 </html>
 `;
@@ -392,7 +444,7 @@ function tagPills(tags, { links = true } = {}) {
 
 function cover(post, cls) {
   if (post.cover) {
-    return `<div class="${cls}"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}" loading="lazy" decoding="async" /></div>`;
+    return `<div class="${cls}"><img src="${escapeHtml(post.cover)}" alt="${escapeHtml(post.coverAlt)}"${imageSizeAttrs(post.cover)} loading="lazy" decoding="async" /></div>`;
   }
   // No image: a generated gradient tile labelled with the first tag.
   const label = post.tags[0] || 'notes';
@@ -417,7 +469,7 @@ function postCard(post, { featured = false, headingLevel = 2 } = {}) {
 
 function sectionNav(posts, activeCategory) {
   const chip = (href, label, count, active) =>
-    `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
+    `<a class="chip chip-link${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
   const count = (cat) => posts.filter((p) => p.category === cat).length;
   return `<nav class="tag-filter section-nav" aria-label="Blog sections">
         ${chip('/', 'All', posts.length, !activeCategory)}
@@ -430,7 +482,7 @@ function tagFilter(posts, activeTag) {
   posts.forEach((p) => p.tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1)));
   const tags = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const chip = (href, label, count, active) =>
-    `<a class="chip${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
+    `<a class="chip chip-link${active ? ' active' : ''}" href="${href}"${active ? ' aria-current="page"' : ''}>${escapeHtml(label)}<span>${count}</span></a>`;
   return `<nav class="tag-filter" aria-label="Filter posts by tag">
         ${tags.map(([t, n]) => chip(tagUrl(t), t, n, t === activeTag)).join('\n        ')}
       </nav>`;
@@ -447,23 +499,26 @@ function listingPage(allPosts, { tag = null, category = null } = {}) {
   const heading = tag ? `Posts tagged <em>${escapeHtml(tag)}</em>` : section ? `Notes on <em>${section.name}</em>` : SITE.heading;
   const intro = section ? section.blurb : SITE.description;
 
-  const main = `      <header class="blog-hero container">
-        <p class="section-label">${label}</p>
-        <h1 class="section-heading">${heading}</h1>
-        <p class="blog-intro">${escapeHtml(intro)}</p>
-        ${sectionNav(allPosts, category)}
-        <div class="blog-toolbar">
-          <label class="blog-search" hidden>
-            <i class="fas fa-search" aria-hidden="true"></i>
-            <input type="search" id="blog-search" placeholder="Search posts" aria-label="Search posts" autocomplete="off" />
-            <kbd>/</kbd>
-          </label>
-          ${tagFilter(category ? posts : allPosts, tag)}
+  const main = `      <header class="blog-head on-dark">
+        <div class="wrap">
+          <p class="mono eyebrow">${label}</p>
+          <h1>${heading}</h1>
+          <p class="blog-intro">${escapeHtml(intro)}</p>
+          ${sectionNav(allPosts, category)}
+          <div class="blog-toolbar">
+            <label class="blog-search" hidden>
+              <input type="search" id="blog-search" placeholder="Search posts" aria-label="Search posts" autocomplete="off" />
+              <kbd>/</kbd>
+            </label>
+            ${tagFilter(category ? posts : allPosts, tag)}
+          </div>
         </div>
       </header>
 
-      <section class="container blog-list" aria-label="Posts">
+      <section class="blog-list on-dark" aria-label="Posts">
+        <div class="wrap">
 ${posts.length ? '' : '        <p class="blog-empty">No posts yet. Check back soon.</p>\n'}${featured ? `        ${postCard(first, { featured: true })}\n` : ''}${gridPosts.length ? `        <div class="post-grid">\n${gridPosts.map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}        <p class="blog-empty" id="blog-no-results" hidden>No posts match your search.</p>
+        </div>
       </section>`;
 
   return layout({
@@ -513,11 +568,11 @@ ${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.i
       : '';
 
   const share = [
-    ['X', 'fab fa-x-twitter', `https://twitter.com/intent/tweet?text=${enc(post.title)}&url=${enc(url)}&via=${SITE.twitter.slice(1)}`],
-    ['LinkedIn', 'fab fa-linkedin', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
-    ['Bluesky', 'fab fa-bluesky', `https://bsky.app/intent/compose?text=${enc(`${post.title} ${url}`)}`],
+    ['X', `https://twitter.com/intent/tweet?text=${enc(post.title)}&url=${enc(url)}&via=${SITE.twitter.slice(1)}`],
+    ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`],
+    ['Bluesky', `https://bsky.app/intent/compose?text=${enc(`${post.title} ${url}`)}`],
   ]
-    .map(([label, icon, href]) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="Share on ${label}"><i class="${icon}"></i></a>`)
+    .map(([label, href]) => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" aria-label="Share on ${label}">${label}</a>`)
     .join('');
 
   const pager = (p, dir) =>
@@ -525,9 +580,9 @@ ${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.i
       ? `<a class="pager-link ${dir}" href="${postUrl(p)}"><span>${dir === 'prev' ? '← Newer' : 'Older →'}</span>${escapeHtml(p.title)}</a>`
       : '<span></span>';
 
-  const main = `      <article class="post container">
-        <a class="post-back" href="${categoryUrl(post.category)}"><i class="fas fa-arrow-left" aria-hidden="true"></i> ${CATEGORIES[post.category].name}</a>
-        <header class="post-header">
+  const main = `      <header class="post-head on-dark">
+        <div class="wrap">
+          <a class="post-back" href="${categoryUrl(post.category)}">← ${CATEGORIES[post.category].name}</a>
           ${tagPills(post.tags)}
           <h1 class="post-title">${escapeHtml(post.title)}</h1>
           <p class="post-lede">${escapeHtml(post.description)}</p>
@@ -538,7 +593,11 @@ ${post.toc.map((t) => `              <li class="toc-h${t.depth}"><a href="#${t.i
               <div class="post-meta"><time datetime="${post.date}">${displayDate(post.date)}</time><span aria-hidden="true">·</span><span>${post.readMinutes} min read</span>${post.updated ? `<span aria-hidden="true">·</span><span>Updated <time datetime="${post.updated}">${displayDate(post.updated)}</time></span>` : ''}</div>
             </div>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <article class="read on-light">
+        <div class="wrap">
 ${post.cover ? `        ${cover(post, 'post-hero')}\n` : ''}
         <div class="post-layout${toc ? '' : ' no-toc'}">
         ${toc}
@@ -550,7 +609,7 @@ ${post.html}
         <footer class="post-footer">
 ${post.canonical ? `          <p class="post-canonical">Originally published at <a href="${escapeHtml(post.canonical)}" target="_blank" rel="noopener">${escapeHtml(new URL(post.canonical).hostname)}</a>.</p>\n` : ''}          <div class="post-share">
             <span>Share this post</span>
-            <div class="share-links">${share}<button class="copy-link" type="button" data-url="${escapeHtml(url)}" aria-label="Copy link" hidden><i class="fas fa-link"></i></button></div>
+            <div class="share-links">${share}<button class="copy-link" type="button" data-url="${escapeHtml(url)}" hidden>Copy link</button></div>
           </div>
 
           <section class="author-box" id="author" aria-label="About the author">
@@ -561,22 +620,25 @@ ${post.canonical ? `          <p class="post-canonical">Originally published at 
               <p class="author-role">${escapeHtml(SITE.author.role)}</p>
               <p class="author-bio">${escapeHtml(SITE.author.bio)}</p>
               <div class="author-links">
-                ${SITE.author.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener" aria-label="${l.label}"><i class="${l.icon}"></i></a>`).join('')}
-                <a href="/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
+                ${SITE.author.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`).join('')}
+                <a href="/feed.xml">RSS</a>
               </div>
             </div>
           </section>
 
           <nav class="post-pager" aria-label="More posts">${pager(newer, 'prev')}${pager(older, 'next')}</nav>
         </footer>
+        </div>
       </article>
 ${
   related.length
     ? `
-      <section class="container related" aria-labelledby="related-heading">
+      <section class="related on-dark" aria-labelledby="related-heading">
+        <div class="wrap">
         <h2 id="related-heading" class="related-heading">Related posts</h2>
         <div class="post-grid">
 ${related.map((p) => postCard(p, { headingLevel: 3 })).join('\n')}
+        </div>
         </div>
       </section>`
     : ''
@@ -607,12 +669,14 @@ ${related.map((p) => postCard(p, { headingLevel: 3 })).join('\n')}
 }
 
 function notFoundPage(posts) {
-  const main = `      <section class="container blog-404">
-        <p class="section-label">404</p>
-        <h1 class="section-heading">That post <em>isn’t here</em></h1>
+  const main = `      <section class="blog-404 on-dark">
+        <div class="wrap">
+        <p class="mono eyebrow">404</p>
+        <h1>That post <em>isn’t here</em></h1>
         <p class="blog-intro">It may have moved or never existed. Here’s what’s new instead.</p>
-        <a class="btn-primary" href="/">Browse all posts</a>
-${posts.length ? `        <div class="post-grid">\n${posts.slice(0, 3).map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}      </section>`;
+        <a class="btn btn-solid" href="/">Browse all posts</a>
+${posts.length ? `        <div class="post-grid">\n${posts.slice(0, 3).map((p) => postCard(p)).join('\n')}\n        </div>\n` : ''}        </div>
+      </section>`;
   return layout({ title: `Not found — ${SITE.title}`, description: SITE.description, canonical: `${SITE.url}/`, main });
 }
 
