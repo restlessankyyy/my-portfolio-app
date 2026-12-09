@@ -991,12 +991,16 @@ button {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-  margin: 1.5rem 0 0.5rem;
+  margin: 1.5rem 0 2.5rem;
 }
 
 .filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0 1.25rem;
+  padding: 0 1.1rem;
+  font-size: 0.9375rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--pill);
   background: transparent;
@@ -1018,16 +1022,46 @@ button {
   color: var(--ink);
 }
 
+/* How many projects each filter shows, as on the blog's section chips. */
+.filter .n {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--fg-3);
+}
+
+.filter[aria-pressed="true"] .n {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/* Four filters don't fit one phone row; two even rows beat a lone orphan. */
+@media (max-width: 30rem) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter {
+    justify-content: center;
+    padding-inline: 0.75rem;
+    white-space: nowrap;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .filter:not([aria-pressed="true"]):hover {
     background: var(--hover);
   }
 }
 
-.count {
-  display: block;
-  margin-bottom: 1.5rem;
-  text-align: center;
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rows {
