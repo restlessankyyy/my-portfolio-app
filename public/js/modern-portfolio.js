@@ -85,6 +85,18 @@ class ModernPortfolio {
     if (!buttons.length || !items.length) return;
 
     const count = document.getElementById("work-count");
+    const tally = (filter) =>
+      [...items].filter(
+        (item) =>
+          filter === "all" || item.dataset.category.split(" ").includes(filter),
+      ).length;
+    buttons.forEach((btn) => {
+      const n = document.createElement("span");
+      n.className = "n";
+      n.setAttribute("aria-hidden", "true");
+      n.textContent = tally(btn.dataset.filter);
+      btn.append(n);
+    });
 
     buttons.forEach((btn) => {
       btn.addEventListener("click", () => {
