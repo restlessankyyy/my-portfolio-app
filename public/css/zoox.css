@@ -503,7 +503,7 @@ button {
   font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
   line-height: 1.5;
   color: var(--fg-2);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 /* Only where it truly cannot fit (very short, or a short narrow phone) the summary gives way. */
