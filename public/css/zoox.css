@@ -690,6 +690,46 @@ button {
   vertical-align: 0;
 }
 
+/* ── Identity: who, before the numbers ── */
+.ident {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: clamp(2.5rem, 6vw, 4rem);
+  text-align: center;
+}
+
+/* A capsule, the shape of the pod's window. */
+.portrait {
+  width: clamp(8.5rem, 15vw, 11rem);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--pill);
+  object-fit: cover;
+  object-position: 50% 28%;
+  background: var(--day-2);
+  outline: 1px solid var(--line-strong);
+  outline-offset: 6px;
+}
+
+.ident-name {
+  margin-top: 1.75rem;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.ident-role {
+  margin-top: 0.4rem;
+  font-size: 1.0625rem;
+  color: var(--fg-2);
+}
+
+.ident .mono {
+  margin-top: 0.5rem;
+}
+
 /* ── Facts: three figures over two statements ── */
 .facts {
   position: relative;

@@ -192,13 +192,10 @@ const FLOWS = [
     ['api_lambda','The page returns through API Gateway…',1],
     ['vis_api','…to the browser, without passing the Cloudflare proxy.',1]], also:['acm_api']},
   {id:'contact', name:'Contact form', c:'--contact', steps:[
-    ['vis_emailjs','The contact form sends through the EmailJS SDK straight from the browser. This is the primary path.'],
-    ['emailjs_inbox','EmailJS delivers the message to the owner.'],
-    ['vis_cf','If EmailJS fails, the browser posts to /api/contact instead…'],
-    ['cf_api','…through Cloudflare…'],
-    ['api_lambda','…to Lambda, where the route is rate-limited and validated.'],
+    ['vis_api','The contact form on profile.ankitraj.cloud posts JSON to /api/contact. That record is DNS only, so the request goes straight to the API Gateway custom domain.'],
+    ['api_lambda','API Gateway invokes Lambda, where the route is rate-limited (5 requests per 15 minutes per IP) and the fields are validated.'],
     ['lambda_ses','Lambda calls ses:SendEmail with its execution role.'],
-    ['ses_inbox','SES delivers the message to the owner’s inbox.']]},
+    ['ses_inbox','SES delivers the message to the owner’s inbox.']], also:['acm_api']},
   {id:'mcp', name:'MCP agent', c:'--mcp', steps:[
     ['agent_cf','An AI agent POSTs a JSON-RPC request to www.ankitraj.cloud/mcp.'],
     ['cf_api','Cloudflare proxies it to API Gateway.'],
@@ -234,7 +231,7 @@ const NODES = [
   ['cfworker','workers',300,340,'Edge Worker','greenroom-edge-proxy','Runs on meet.ankitraj.cloud/* and forwards to the execute-api hostname. API Gateway rejects foreign Host headers, and the Free plan cannot override the origin Host header.'],
   ['apigw','apigw',600,150,'API Gateway','HTTP API · portfolio','HTTP API (v2) with ANY / and ANY /{proxy+} routes to Lambda, regional custom domains for www, profile and blog with the TLS_1_2 policy, and access logs to CloudWatch. CORS currently allows any origin.'],
   ['lambda','lambda',810,150,'Lambda','portfolio · Node.js 24','Express via @vendia/serverless-express. nodejs24.x, 512 MB, 30 s timeout, x86_64. Serves the portfolio and landing page as static files, the blog at the root of blog.ankitraj.cloud (from public/blog/, with /blog/* on other hosts redirected there), plus /api/contact, /mcp and /health.'],
-  ['ses','ses',1020,150,'Amazon SES','contact email','Fallback delivery for the contact form, called with ses:SendEmail from the portfolio Lambda role.'],
+  ['ses','ses',1020,150,'Amazon SES','contact email','Delivers contact-form messages, called with ses:SendEmail from the portfolio Lambda role. The only contact path: the site loads no third-party scripts.'],
   ['s3assets','s3',1230,150,'S3 bucket','assets · unused','portfolio-ankit-assets-*: website hosting enabled and public access block disabled. Not used by any request path. See review notes.',1],
   ['apigwgr','apigw',600,340,'API Gateway','HTTP API · Green Room','Separate HTTP API for Green Room, reached through its default execute-api endpoint, with no custom domain or ACM certificate.'],
   ['lambdagr','lambda',810,340,'Lambda','Green Room · Node.js 24','Green Room Express app: nodejs24.x, 256 MB, 15 s timeout, x86_64. Serves the practice UI and /health.'],
@@ -247,7 +244,6 @@ const NODES = [
   ['iamdeploy','iam',1230,500,'IAM role','GitHub OIDC deploy','Trusted by the GitHub OIDC provider for this repository only. Lambda permissions are scoped to portfolio-ankit-* functions.'],
   ['sts','sts',1410,500,'AWS STS','web identity','AssumeRoleWithWebIdentity exchanges the GitHub OIDC token for short-lived credentials.'],
   ['inbox','email',1630,150,'Owner inbox','contact + alerts','Receives contact messages and AWS Budgets alerts.'],
-  ['emailjs','internet',1630,320,'EmailJS','browser SDK','Primary contact path, called from the browser with the EmailJS SDK. SES is the fallback.'],
   ['gemini','gemini',1630,500,'Google Gemini','from the browser','Green Room calls the Gemini generateContent REST API from the browser with a key the user supplies. No AWS hop.'],
   ['dev','user',100,800,'Developer','git push','Works on branches and opens pull requests. Pushes to main trigger a deploy.'],
   ['repo','github',300,800,'GitHub repo','main + PRs','restlessankyyy/my-portfolio-app. Pull requests run validation; main deploys, and a CalVer release follows each successful deploy.'],
@@ -266,8 +262,6 @@ const EDGES = [
   ['lambda_cw','M840 192 H915 V354 H990','logs',930,280],
   ['lambda_ses','M840 166 H990','SendEmail',915,158],
   ['ses_inbox','M1050 166 H1080 V134 H1580 V166 H1600','email',1330,128],
-  ['vis_emailjs','M100 148 V40 H1680 V348 H1660','EmailJS SDK',900,33,1],
-  ['emailjs_inbox','M1630 318 V252','',0,0,1],
   ['vis_api','M128 192 H160 V276 H545 V164 H570','DNS only · profile, blog',352,270],
   ['agent_cf','M128 528 H240 V192 H270','POST /mcp',184,520],
   ['cand_worker','M128 368 H270','meet.ankitraj.cloud',199,360],
@@ -310,7 +304,7 @@ EDGES.forEach(([id]) => { edgeEls[id] = $('#e-' + id); labelEls[id] = $('#l-' + 
 NODES.forEach(([id]) => { nodeEls[id] = $('#n-' + id); });
 
 // Which nodes each edge touches, for highlighting a flow.
-const ENDS = {vis_cf:['visitor','cfproxy'],vis_api:['visitor','apigw'],cf_api:['cfproxy','apigw'],api_lambda:['apigw','lambda'],lambda_cw:['lambda','cw'],lambda_ses:['lambda','ses'],ses_inbox:['ses','inbox'],vis_emailjs:['visitor','emailjs'],emailjs_inbox:['emailjs','inbox'],agent_cf:['agent','cfproxy'],cand_worker:['candidate','cfworker'],worker_api:['cfworker','apigwgr'],api_lambdagr:['apigwgr','lambdagr'],lambdagr_cw:['lambdagr','cw'],cand_gemini:['candidate','gemini'],acm_api:['acm','apigw'],dev_repo:['dev','repo'],repo_actions:['repo','actions'],actions_sts:['actions','sts'],sts_role:['sts','iamdeploy'],actions_tf:['actions','tf'],tf_state:['tf','s3state'],tf_lock:['s3state','ddb'],tf_region:['tf','lambda','lambdagr','apigw','apigwgr'],tf_cf:['tf','cfproxy'],actions_llm:['actions','llm'],llm_pdf:['llm','pdf']};
+const ENDS = {vis_cf:['visitor','cfproxy'],vis_api:['visitor','apigw'],cf_api:['cfproxy','apigw'],api_lambda:['apigw','lambda'],lambda_cw:['lambda','cw'],lambda_ses:['lambda','ses'],ses_inbox:['ses','inbox'],agent_cf:['agent','cfproxy'],cand_worker:['candidate','cfworker'],worker_api:['cfworker','apigwgr'],api_lambdagr:['apigwgr','lambdagr'],lambdagr_cw:['lambdagr','cw'],cand_gemini:['candidate','gemini'],acm_api:['acm','apigw'],dev_repo:['dev','repo'],repo_actions:['repo','actions'],actions_sts:['actions','sts'],sts_role:['sts','iamdeploy'],actions_tf:['actions','tf'],tf_state:['tf','s3state'],tf_lock:['s3state','ddb'],tf_region:['tf','lambda','lambdagr','apigw','apigwgr'],tf_cf:['tf','cfproxy'],actions_llm:['actions','llm'],llm_pdf:['llm','pdf']};
 
 // Flow buttons and legend
 $('#flowbtns').innerHTML = FLOWS.map((f) => `<button type="button" data-flow="${f.id}" style="--c:var(${f.c})" aria-pressed="false"><i class="dot"></i>${f.name}</button>`).join('');

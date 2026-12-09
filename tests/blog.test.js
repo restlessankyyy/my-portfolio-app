@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { build, renderMarkdown, slugify, stripTags, safeUrl } = require('../scripts/build-blog');
+const { build, renderMarkdown, slugify, stripTags, safeUrl, imageSizeAttrs } = require('../scripts/build-blog');
 const app = require('../server');
 
 const PUBLIC_BLOG = path.join(__dirname, '..', 'public', 'blog');
@@ -50,6 +50,13 @@ function get(urlPath, host = 'blog.ankitraj.cloud') {
 
 const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-test-'));
 const { posts } = build({ outDir: tmpOut });
+
+test('image sizes are read only from local PNGs inside public/ (OWASP A01)', () => {
+  assert(imageSizeAttrs('/img/blog/reinvent-2026/cover.png') === ' width="1200" height="630"', 'cover size');
+  for (const src of ['/../server.js', '/../package.json', '/img/../../server.js', '//evil.example/x.png', 'https://evil.example/x.png', '/img/ankit.jpg', '/img/missing.png', '/img/%2e%2e/%2e%2e/x.png']) {
+    assert(imageSizeAttrs(src) === '', `${src} should give no attributes`);
+  }
+});
 
 test('reserved slugs are rejected', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-reserved-'));

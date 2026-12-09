@@ -744,4 +744,4 @@ if (require.main === module) {
   console.log(`📝 Built ${posts.length} post(s), ${files.length} file(s) → ${path.relative(ROOT, outDir) || outDir}`);
 }
 
-module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, SITE, CATEGORIES };
+module.exports = { build, renderMarkdown, slugify, stripTags, safeUrl, imageSizeAttrs, SITE, CATEGORIES };
