@@ -185,6 +185,11 @@ class ModernPortfolio {
       /(^|\.)ankitraj\.cloud$/.test(host) || /(^|\.)localhost$/.test(host);
     this.bar = document.querySelector(".bar");
     this.arrive();
+    if (/(^|\.)localhost$/.test(location.hostname)) {
+      for (const a of document.querySelectorAll("a[href]")) {
+        a.href = this.localise(new URL(a.href, location.href)).href;
+      }
+    }
 
     document.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0) return;
@@ -196,13 +201,14 @@ class ModernPortfolio {
         a.hasAttribute("download")
       )
         return;
-      const url = this.localise(new URL(a.href, location.href));
+      const url = new URL(a.href, location.href);
       if (!/^https?:$/.test(url.protocol) || url.hash || !ours(url.hostname))
         return;
       if (url.host === location.host) return;
-      if (!this.root.classList.contains("motion") || this.leaving) return;
+      if (!this.root.classList.contains("motion")) return;
+      // Already on the way: a second click must not cut the ride short.
       e.preventDefault();
-      this.depart(url);
+      if (!this.leaving) this.depart(url);
     });
     // Coming back through the back/forward cache shows the page as it was left.
     window.addEventListener("pageshow", (e) => {
