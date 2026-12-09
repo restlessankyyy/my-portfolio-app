@@ -103,7 +103,7 @@ const SITE = {
   author: {
     name: 'Ankit Raj',
     role: 'Multi-Cloud Solution Architect · Stockholm',
-    bio: 'I govern and architect cloud platform solutions on AWS, Azure and GCP, and write about what I learn shipping them.',
+    bio: 'I govern and architect enterprise-ready cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.',
     image: '/img/ankit.jpg',
     links: [
       { label: 'GitHub', href: 'https://github.com/restlessankyyy' },
