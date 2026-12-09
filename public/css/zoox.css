@@ -12,8 +12,8 @@
 /* ── Tokens ── */
 :root {
   /* The pod never grows taller than the screen can spare. */
-  --pod-w: min(84vw, 38rem, 58svh);
-  --pod-gap: max(3rem, 7svh);
+  --pod-w: min(84vw, 38rem, 46svh);
+  --pod-gap: max(2rem, 5.5svh);
   --night: #0d100f;
   --night-2: #141917;
   --night-3: #1c2321;
@@ -448,7 +448,7 @@ button {
   flex-direction: column;
   align-items: center;
   min-height: 100svh;
-  padding: calc(var(--header-h) + 3rem) var(--gutter)
+  padding: calc(var(--header-h) + clamp(1rem, 4svh, 3rem)) var(--gutter)
     calc(var(--pod-w) * 0.4 + var(--pod-gap) + 1.5rem);
   overflow: hidden;
   text-align: center;
@@ -485,7 +485,7 @@ button {
 
 .scene-hero h1 {
   margin-top: 1.5rem;
-  font-size: clamp(2.25rem, min(6.4vw, 9.2svh), 5rem);
+  font-size: clamp(2.25rem, min(6.4vw, 8.2svh), 5rem);
   font-weight: 600;
   line-height: 1.02;
   letter-spacing: -0.04em;
@@ -499,15 +499,15 @@ button {
 
 .lede {
   margin-top: 1.5rem;
-  max-width: 34rem;
+  max-width: 36rem;
   font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
   line-height: 1.5;
   color: var(--fg-2);
   text-wrap: pretty;
 }
 
-/* On short screens the summary gives way, so the copy never runs under the pod. */
-@media (max-height: 46rem) {
+/* Only where it truly cannot fit (very short, or a short narrow phone) the summary gives way. */
+@media (max-height: 36rem), (max-height: 41rem) and (max-width: 30rem) {
   .scene-hero .lede {
     display: none;
   }
@@ -668,13 +668,18 @@ button {
 }
 
 /* A dot beside the name. The label stays neutral, so contrast never depends on the accent. */
+.cloud,
+.beat {
+  white-space: nowrap;
+}
+
 .cloud::before,
 .chip[data-cloud]::before {
   content: "";
   display: inline-block;
   width: 0.55rem;
   height: 0.55rem;
-  margin-right: 0.5rem;
+  margin-right: 0.3rem;
   border-radius: 50%;
   background: var(--cloud, var(--mint));
   vertical-align: 0.06em;
