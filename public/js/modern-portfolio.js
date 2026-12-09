@@ -379,6 +379,10 @@ class ModernPortfolio {
     this.stops = [...document.querySelectorAll(".stop")];
     this.parking = q(".parking .honk");
     this.footer = q(".site-footer");
+    this.sheets = [...document.querySelectorAll(".sheet")].map((el) => ({
+      el,
+      r: -1,
+    }));
 
     const manifesto = q(".manifesto");
     this.words = [];
@@ -514,6 +518,21 @@ class ModernPortfolio {
       this.updateCards();
       this.updateRoute(vh);
       this.updateParking(vh);
+      this.updateSheets();
+    }
+  }
+
+  // A sheet's rounded top squares off as it reaches the top of the screen,
+  // so it docks flush instead of showing the scene behind in its corners.
+  updateSheets() {
+    if (!this.sheets.length) return;
+    const full = parseFloat(getComputedStyle(this.root).fontSize) * 3;
+    for (const s of this.sheets) {
+      const r = Math.round(clamp(s.el.getBoundingClientRect().top, 0, full));
+      if (r === s.r) continue;
+      s.r = r;
+      if (r >= full) s.el.style.removeProperty("--dock");
+      else s.el.style.setProperty("--dock", `${r}px`);
     }
   }
 

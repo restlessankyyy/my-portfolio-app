@@ -369,6 +369,11 @@ button {
   color: var(--ink);
 }
 
+/* The contact pill keeps its dark label when it is the current section. */
+.bar .cta[aria-current="true"] {
+  background: var(--snow);
+}
+
 .bar .menu-btn {
   display: none;
 }
@@ -826,8 +831,11 @@ button {
   position: relative;
   isolation: isolate;
   margin-top: calc(var(--r-xl) * -1);
-  padding-block: clamp(4rem, 9vw, 7.5rem) calc(var(--r-xl) + 3rem);
+  padding-block: clamp(5.5rem, 9vw, 7.5rem) calc(var(--r-xl) + 3rem);
   background: transparent;
+  /* Nav jumps land the sheet flush with the top of the screen, so no strip
+     of the scene before it shows; its padding clears the floating bar. */
+  scroll-margin-top: calc((var(--header-h) + 1rem) * -1);
 }
 
 .sheet::before,
@@ -836,7 +844,8 @@ button {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  /* --dock squares the corners as a sheet reaches the top of the screen. */
+  border-radius: var(--dock, var(--r-xl)) var(--dock, var(--r-xl)) 0 0;
   background: var(--bg);
 }
 
