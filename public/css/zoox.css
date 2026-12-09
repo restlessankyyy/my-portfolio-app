@@ -833,9 +833,13 @@ button {
   margin-top: calc(var(--r-xl) * -1);
   padding-block: clamp(5.5rem, 9vw, 7.5rem) calc(var(--r-xl) + 3rem);
   background: transparent;
-  /* Nav jumps land the sheet flush with the top of the screen, so no strip
-     of the scene before it shows; its padding clears the floating bar. */
-  scroll-margin-top: calc((var(--header-h) + 1rem) * -1);
+  /* Nav jumps land just inside the sheet, so no strip of the scene before
+     it shows, with its label 1rem under the floating bar (which ends at
+     4.25rem). The extra scroll is never more than the corner radius. */
+  scroll-margin-top: calc(
+    (var(--header-h) + 1rem) * -1 -
+      min(var(--r-xl), clamp(5.5rem, 9vw, 7.5rem) - 4.25rem)
+  );
 }
 
 .sheet::before,
