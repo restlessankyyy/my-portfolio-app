@@ -393,7 +393,6 @@ ${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).repl
       <a class="link" href="${SITE.portfolioUrl}">Portfolio</a>
       <a class="link" href="${SITE.portfolioUrl}/#projects">Work</a>
       <a class="link" href="/" aria-current="true">Blog</a>
-      <a class="link" href="/feed.xml">RSS</a>
       <a class="cta link" href="${SITE.portfolioUrl}/#contact">Contact</a>
       <button class="menu-btn" type="button" data-menu-toggle aria-controls="sheet-menu" aria-expanded="false">Menu</button>
     </header>
@@ -402,7 +401,6 @@ ${jsonLd ? `    <script type="application/ld+json">${JSON.stringify(jsonLd).repl
       <a href="${SITE.portfolioUrl}">Portfolio</a>
       <a href="${SITE.portfolioUrl}/#projects">Work</a>
       <a href="/">Blog</a>
-      <a href="/feed.xml">RSS</a>
       <a href="${SITE.portfolioUrl}/#contact">Contact</a>
     </nav>
 
@@ -622,7 +620,6 @@ ${post.canonical ? `          <p class="post-canonical">Originally published at 
               <p class="author-bio">${escapeHtml(SITE.author.bio)}</p>
               <div class="author-links">
                 ${SITE.author.links.map((l) => `<a href="${l.href}" target="_blank" rel="noopener">${l.label}</a>`).join('')}
-                <a href="/feed.xml">RSS</a>
               </div>
             </div>
           </section>

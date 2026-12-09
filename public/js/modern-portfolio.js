@@ -204,6 +204,9 @@ class ModernPortfolio {
       const url = new URL(a.href, location.href);
       if (!/^https?:$/.test(url.protocol) || url.hash || !ours(url.hostname))
         return;
+      // Only pages ride. Files such as the RSS feed or a PDF never run this
+      // page's scripts, so they would keep the #ride= hash and get no arrival.
+      if (/\.(?!html?$)[a-z0-9]+$/i.test(url.pathname)) return;
       if (url.host === location.host) return;
       if (!this.root.classList.contains("motion")) return;
       // Already on the way: a second click must not cut the ride short.
@@ -376,6 +379,10 @@ class ModernPortfolio {
     this.stops = [...document.querySelectorAll(".stop")];
     this.parking = q(".parking .honk");
     this.footer = q(".site-footer");
+    this.sheets = [...document.querySelectorAll(".sheet")].map((el) => ({
+      el,
+      r: -1,
+    }));
 
     const manifesto = q(".manifesto");
     this.words = [];
@@ -511,6 +518,21 @@ class ModernPortfolio {
       this.updateCards();
       this.updateRoute(vh);
       this.updateParking(vh);
+      this.updateSheets();
+    }
+  }
+
+  // A sheet's rounded top squares off as it reaches the top of the screen,
+  // so it docks flush instead of showing the scene behind in its corners.
+  updateSheets() {
+    if (!this.sheets.length) return;
+    const full = parseFloat(getComputedStyle(this.root).fontSize) * 3;
+    for (const s of this.sheets) {
+      const r = Math.round(clamp(s.el.getBoundingClientRect().top, 0, full));
+      if (r === s.r) continue;
+      s.r = r;
+      if (r >= full) s.el.style.removeProperty("--dock");
+      else s.el.style.setProperty("--dock", `${r}px`);
     }
   }
 
