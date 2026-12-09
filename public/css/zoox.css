@@ -439,6 +439,7 @@ button {
 /* ── Hero stage ── */
 .stage {
   position: relative;
+  z-index: 0;
   background: var(--night);
 }
 
@@ -587,7 +588,7 @@ button {
 
 /* The window that grows out of the pod and becomes the next scene */
 .scene-frame {
-  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
+  padding: clamp(4rem, 10vw, 8rem) var(--gutter) clamp(3.5rem, 7vw, 5.5rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -734,7 +735,13 @@ button {
 .facts {
   position: relative;
   z-index: 1;
-  padding-block: clamp(2rem, 5vw, 4rem) calc(var(--r-xl) + 2rem);
+  padding-block: 0 calc(var(--r-xl) + 2rem);
+}
+
+/* The pinned frame centres its text, so it ends with empty space below.
+   Pull the next band up into it so the gap matches the section rhythm. */
+.motion .facts {
+  margin-top: calc(var(--frame-tail, 0px) * -1);
 }
 
 .facts ul {

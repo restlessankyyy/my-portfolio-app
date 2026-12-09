@@ -231,6 +231,11 @@ class ModernPortfolio {
     this.active = !this.calm.matches;
     this.measure();
     this.schedule();
+    // The web font changes line breaks, so measure again once it is in.
+    document.fonts?.ready.then(() => {
+      this.measure();
+      this.schedule();
+    });
   }
 
   // The pinned hero only applies on screens with room for it.
@@ -255,6 +260,12 @@ class ModernPortfolio {
     };
     this.period =
       parseFloat(getComputedStyle(this.root).fontSize) * 6; /* 6rem road */
+
+    // Empty space under the centred manifesto, less one section gap.
+    const inner = this.frameInner.getBoundingClientRect();
+    const gap = clamp(window.innerWidth * 0.07, 56, 88);
+    const tail = Math.max(0, pin.bottom - inner.bottom - gap);
+    this.root.style.setProperty("--frame-tail", `${Math.round(tail)}px`);
   }
 
   schedule() {
@@ -266,6 +277,7 @@ class ModernPortfolio {
   }
 
   clearHero() {
+    this.root.style.removeProperty("--frame-tail");
     for (const el of [this.copy, this.hint, this.frameEl, this.frameInner]) {
       el?.removeAttribute("style");
     }
