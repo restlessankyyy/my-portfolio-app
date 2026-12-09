@@ -17,6 +17,7 @@ class ModernPortfolio {
     this.setupHeadlights();
     this.setupContactForm();
     this.setupMotion();
+    this.setupRide();
   }
 
   /* ── Mobile menu ── */
@@ -173,6 +174,181 @@ class ModernPortfolio {
         btn.textContent = label;
       }
     });
+  }
+
+  /* ── Hops between ankitraj.cloud, profile. and blog. ──
+     The header and eyebrow capsules stay where they are while the words
+     inside them change, and the pod drives off one page and onto the next,
+     always left to right. */
+  setupRide() {
+    const ours = (host) =>
+      /(^|\.)ankitraj\.cloud$/.test(host) || /(^|\.)localhost$/.test(host);
+    this.bar = document.querySelector(".bar");
+    this.arrive();
+
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest("a[href]");
+      if (
+        !a ||
+        (a.target && a.target !== "_self") ||
+        a.hasAttribute("download")
+      )
+        return;
+      const url = this.localise(new URL(a.href, location.href));
+      if (!/^https?:$/.test(url.protocol) || url.hash || !ours(url.hostname))
+        return;
+      if (url.host === location.host) return;
+      if (!this.root.classList.contains("motion") || this.leaving) return;
+      e.preventDefault();
+      this.depart(url);
+    });
+    // Coming back through the back/forward cache shows the page as it was left.
+    window.addEventListener("pageshow", (e) => {
+      if (e.persisted) this.unride();
+    });
+  }
+
+  // On *.localhost, send the production hosts to their local twins so the
+  // hop can be tried before it is deployed.
+  localise(url) {
+    const local = location.hostname.match(/(^|\.)localhost$/);
+    const m = url.hostname.match(/^(www\.|profile\.|blog\.)?ankitraj\.cloud$/);
+    if (!local || !m) return url;
+    const sub = { "profile.": "profile.", "blog.": "blog." }[m[1]] || "";
+    url.protocol = location.protocol;
+    url.host = `${sub}localhost${location.port ? `:${location.port}` : ""}`;
+    if (!sub && url.pathname === "/") url.pathname = "/landing.html";
+    return url;
+  }
+
+  // The eyebrow capsule that carries over, if it is on screen.
+  anchor() {
+    const el = document.querySelector("main .eyebrow");
+    return el && this.onScreen(el) ? el : null;
+  }
+
+  onScreen(el) {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+
+  // What is on screen around the anchor, top to bottom. The road, the pod and
+  // the pod's window have their own choreography.
+  around(anchor) {
+    const main = document.querySelector("main");
+    if (!main) return [];
+    const list = [];
+    if (anchor) {
+      for (let el = anchor; el && el !== main; el = el.parentElement) {
+        for (const sib of el.parentElement.children) {
+          if (sib !== el) list.push(sib);
+        }
+      }
+    } else {
+      list.push(...main.children);
+    }
+    const footer = document.querySelector(".site-footer");
+    if (footer) list.push(footer);
+    return list
+      .filter(
+        (el) =>
+          !el.matches(".road, .pod-wrap, .scene-frame") && this.onScreen(el),
+      )
+      .map((el) => [el, el.getBoundingClientRect().top])
+      .sort((a, b) => a[1] - b[1])
+      .map(([el]) => el);
+  }
+
+  depart(url) {
+    this.leaving = true;
+    const anchor = this.anchor();
+    const n = (v) => Math.max(0, Math.min(9999, Math.round(v)));
+    const bw = this.bar ? this.bar.getBoundingClientRect().width : 0;
+    const e = anchor?.getBoundingClientRect();
+    const len = anchor ? Math.min(999, anchor.textContent.trim().length) : 0;
+    const road = document.querySelector("main .road");
+    const onRoad = road && this.onScreen(road) ? 1 : 0;
+    url.hash = `ride=${n(bw)}.${n(e?.top ?? 0)}.${n(e?.width ?? 0)}.${len}.${onRoad}`;
+
+    this.around(anchor).forEach((el, i) => {
+      el.style.setProperty("--ride-d", `${Math.min(i, 6) * 24}ms`);
+      el.classList.add("ride-out");
+    });
+    this.root.classList.add("leaving");
+    // The pod is just off screen when the next page takes over, so the last
+    // frame here is the first frame there: road, capsules, nothing else.
+    this.rideTimer = setTimeout(() => location.assign(url.href), 390);
+  }
+
+  unride() {
+    clearTimeout(this.rideTimer);
+    this.leaving = false;
+    this.root.classList.remove("leaving");
+    for (const el of document.querySelectorAll(".ride-out")) {
+      el.classList.remove("ride-out");
+    }
+  }
+
+  arrive() {
+    if (!this.root.classList.contains("arriving")) return;
+    const [top, width, len, onRoad] = (this.root.dataset.ride || "")
+      .split(".")
+      .map(Number);
+    const anchor = this.anchor();
+    const carried = anchor && width > 0;
+    if (carried) {
+      const r = anchor.getBoundingClientRect();
+      anchor.style.setProperty("--ride-dy", `${top - r.top}px`);
+      anchor.style.setProperty("--ride-ew", `${width}px`);
+      anchor.classList.add("ride-eb");
+      if (len !== anchor.textContent.trim().length) {
+        anchor.classList.add("ride-new");
+      }
+    }
+
+    const rise = this.around(anchor);
+    if (anchor && !carried) rise.unshift(anchor);
+    rise.forEach((el, i) => {
+      el.animate(
+        [
+          { opacity: 0, translate: "0 14px" },
+          { opacity: 1, translate: "0 0" },
+        ],
+        {
+          duration: 560,
+          delay: 110 + Math.min(i, 7) * 50,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          fill: "backwards",
+        },
+      );
+    });
+    // Arriving off the road on a page without one: the road stays a moment
+    // and dissolves, so the scene changes instead of cutting.
+    const road = document.querySelector("main .road");
+    if (onRoad && !(road && this.onScreen(road))) {
+      const ghost = document.createElement("div");
+      ghost.className = "road ride-road";
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.innerHTML =
+        '<div class="road-plane"><div class="road-lines"></div></div>';
+      // First in the body, so the rising content paints over it.
+      document.body.prepend(ghost);
+      ghost.addEventListener("animationend", () => ghost.remove());
+    }
+    this.root.classList.add("ride-go");
+
+    setTimeout(() => {
+      this.root.classList.remove("arriving", "ride-go");
+      this.root.style.removeProperty("--ride-bw");
+      delete this.root.dataset.ride;
+      if (anchor) {
+        anchor.classList.remove("ride-eb", "ride-new");
+        anchor.style.removeProperty("--ride-dy");
+        anchor.style.removeProperty("--ride-ew");
+      }
+    }, 1500);
   }
 
   /* ── Scroll-scrubbed scenes ──

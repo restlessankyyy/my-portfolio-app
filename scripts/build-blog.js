@@ -337,6 +337,7 @@ function layout({ title, description, canonical, ogType = 'website', ogImage, ma
     <meta name="description" content="${escapeHtml(description)}" />
     <meta name="author" content="${escapeHtml(SITE.author.name)}" />
     <meta name="theme-color" content="#0d100f" />
+    <meta name="color-scheme" content="dark" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
     <link rel="alternate" type="application/rss+xml" title="${escapeHtml(SITE.title)}" href="/feed.xml" />
     <link rel="icon" href="/favicon.ico" />
