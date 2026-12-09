@@ -2,11 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script src="/js/theme.js"></script>
     <title>Tracking Databricks spend with system tables, a budget and a dashboard as code — Ankit Raj</title>
     <meta name="description" content="How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet." />
     <meta name="author" content="Ankit Raj" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#0d100f" />
     <link rel="canonical" href="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" />
     <link rel="alternate" type="application/rss+xml" title="Blog — Ankit Raj" href="/feed.xml" />
     <link rel="icon" href="/favicon.ico" />
@@ -24,42 +25,62 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <link rel="stylesheet" href="/css/modern-style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- optional: the mono face must not swap in after layout and rewrap the labels -->
+    <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&display=optional" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/zoox.css" />
     <link rel="stylesheet" href="/css/blog.css" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Tracking Databricks spend with system tables, a budget and a dashboard as code","description":"How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn't do yet.","datePublished":"2026-12-07","dateModified":"2026-12-07","keywords":"finops, databricks, lakehouse, data-engineering","articleSection":"Gen tech","url":"https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/","mainEntityOfPage":"https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/","image":"https://blog.ankitraj.cloud/img/blog/finops-lakehouse/cover.png","author":{"@type":"Person","name":"Ankit Raj","url":"https://profile.ankitraj.cloud"}}</script>
   </head>
   <body class="blog-page">
-    <script src="/js/blog.js"></script>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <symbol id="pod-art" viewBox="0 0 640 250">
+        <ellipse cx="320" cy="234" rx="262" ry="11" fill="#000" opacity="0.55" />
+        <rect x="36" y="52" width="568" height="154" rx="77" fill="#1b2220" stroke="#f2f5f3" stroke-opacity="0.2" stroke-width="2" />
+        <rect x="92" y="72" width="456" height="88" rx="44" fill="#080b0a" stroke="#f2f5f3" stroke-opacity="0.1" stroke-width="2" />
+        <path d="M206 74v84M434 74v84" stroke="#f2f5f3" stroke-opacity="0.14" stroke-width="2" />
+        <rect x="84" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="504" y="38" width="52" height="20" rx="10" fill="#27302d" />
+        <rect x="290" y="40" width="60" height="16" rx="8" fill="#27302d" />
+        <circle cx="152" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="152" cy="206" r="11" fill="#27302d" />
+        <circle cx="488" cy="206" r="32" fill="#0a0d0c" stroke="#f2f5f3" stroke-opacity="0.22" stroke-width="3" />
+        <circle cx="488" cy="206" r="11" fill="#27302d" />
+      </symbol>
+      <symbol id="pod-lights" viewBox="0 0 640 250">
+        <rect x="48" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+        <rect x="580" y="116" width="12" height="40" rx="6" fill="#5df2c6" />
+      </symbol>
+    </svg>
+
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="scroll-progress" id="scroll-progress"></div>
 
-    <nav class="navbar scrolled" id="navbar">
-      <div class="nav-container">
-        <a href="https://ankitraj.cloud" class="nav-logo">AR<span class="logo-dot">.</span></a>
-        <div class="nav-menu" id="nav-menu">
-          <a href="https://profile.ankitraj.cloud" class="nav-link">Portfolio</a>
-          <a href="https://profile.ankitraj.cloud/#projects" class="nav-link">Projects</a>
-          <a href="/" class="nav-link active">Blog</a>
-          <a href="https://profile.ankitraj.cloud/#contact" class="nav-link">Contact</a>
-        </div>
-        <div class="nav-actions">
-          <a class="theme-toggle" href="/feed.xml" aria-label="RSS feed" title="RSS feed"><i class="fas fa-rss"></i></a>
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">
-            <i class="fas fa-sun"></i>
-          </button>
-          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Open menu">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
-      </div>
+    <header class="bar">
+      <a class="home" href="https://ankitraj.cloud" aria-label="Ankit Raj, home">
+        <svg viewBox="0 0 36 18" aria-hidden="true"><rect x="1" y="2" width="34" height="12" rx="6" fill="currentColor" /><circle cx="10" cy="16" r="2" fill="currentColor" /><circle cx="26" cy="16" r="2" fill="currentColor" /><rect x="4" y="6" width="2" height="4" rx="1" fill="#5df2c6" /><rect x="30" y="6" width="2" height="4" rx="1" fill="#5df2c6" /></svg>
+        <strong>Ankit Raj</strong>
+      </a>
+      <a class="link" href="https://profile.ankitraj.cloud">Portfolio</a>
+      <a class="link" href="https://profile.ankitraj.cloud/#projects">Work</a>
+      <a class="link" href="/" aria-current="true">Blog</a>
+      <a class="link" href="/feed.xml">RSS</a>
+      <a class="cta link" href="https://profile.ankitraj.cloud/#contact">Contact</a>
+      <button class="menu-btn" type="button" data-menu-toggle aria-controls="sheet-menu" aria-expanded="false">Menu</button>
+    </header>
+
+    <nav class="sheet-menu" id="sheet-menu" aria-label="Menu">
+      <a href="https://profile.ankitraj.cloud">Portfolio</a>
+      <a href="https://profile.ankitraj.cloud/#projects">Work</a>
+      <a href="/">Blog</a>
+      <a href="/feed.xml">RSS</a>
+      <a href="https://profile.ankitraj.cloud/#contact">Contact</a>
     </nav>
 
     <main id="main" class="blog-main">
-      <article class="post container">
-        <a class="post-back" href="/gen/"><i class="fas fa-arrow-left" aria-hidden="true"></i> Gen tech</a>
-        <header class="post-header">
+      <header class="post-head on-dark">
+        <div class="wrap">
+          <a class="post-back" href="/gen/">← Gen tech</a>
           <div class="tags"><a href="/tags/finops/">finops</a><a href="/tags/databricks/">databricks</a><a href="/tags/lakehouse/">lakehouse</a><a href="/tags/data-engineering/">data-engineering</a></div>
           <h1 class="post-title">Tracking Databricks spend with system tables, a budget and a dashboard as code</h1>
           <p class="post-lede">How I attribute cost on a Databricks lakehouse: the billing system tables, a join to list prices, a budget check, and a FinOps dashboard deployed with an Asset Bundle. Based on my Nordic FinOps Lakehouse project, including what it doesn&#39;t do yet.</p>
@@ -70,8 +91,12 @@
               <div class="post-meta"><time datetime="2026-12-07">Dec 7, 2026</time><span aria-hidden="true">·</span><span>5 min read</span></div>
             </div>
           </div>
-        </header>
-        <div class="post-hero"><img src="/img/blog/finops-lakehouse/cover.png" alt="Cover for the post on FinOps on Databricks: the title beside a grid of Databricks, Python, GitHub and GitHub Actions marks and data, cost and security icons" loading="lazy" decoding="async" /></div>
+        </div>
+      </header>
+
+      <article class="read on-light">
+        <div class="wrap">
+        <div class="post-hero"><img src="/img/blog/finops-lakehouse/cover.png" alt="Cover for the post on FinOps on Databricks: the title beside a grid of Databricks, Python, GitHub and GitHub Actions marks and data, cost and security icons" width="1200" height="630" loading="lazy" decoding="async" /></div>
 
         <div class="post-layout">
         <aside class="post-toc" aria-label="Table of contents">
@@ -90,7 +115,7 @@
           <div class="post-content prose">
 <p>I built a reference lakehouse for a Nordic fashion retailer: Bronze, Silver and Gold tables under Unity Catalog, a GenAI enrichment step and an AI/BI dashboard, all deployed from GitHub with a Databricks Asset Bundle. One page of that dashboard shows what the workspace costs. This post covers that page: where the numbers come from, how I tie them to a job, and which design choices keep the bill small to begin with.</p>
 <p>The data is synthetic and the workspace is a trial, so there are no savings figures here. What you get is the plumbing, plus a list of what I haven&#39;t built yet. The code is in <a href="https://github.com/TheCloudHub/nordic-finops-lakehouse" target="_blank" rel="noopener">TheCloudHub/nordic-finops-lakehouse</a>. For why FinOps programs struggle inside organisations, see my earlier piece, <a href="https://medium.com/@restlessankyyy/why-finops-is-failing-the-enterprise-and-what-should-replace-it-6e0d4c429e68" target="_blank" rel="noopener">Why FinOps is failing the enterprise</a>.</p>
-<p><img src="/img/blog/finops-lakehouse/architecture.png" alt="Architecture of the Nordic FinOps Lakehouse: a data generator feeds a Unity Catalog landing Volume, Auto Loader loads Bronze, Silver and Gold, a SQL warehouse reads Gold and the billing tables for an AI/BI dashboard, a Workflow job runs the Lakeflow pipeline and GenAI enrichment, and GitHub Actions validates and deploys the bundle." loading="lazy" decoding="async" /></p>
+<p><img src="/img/blog/finops-lakehouse/architecture.png" alt="Architecture of the Nordic FinOps Lakehouse: a data generator feeds a Unity Catalog landing Volume, Auto Loader loads Bronze, Silver and Gold, a SQL warehouse reads Gold and the billing tables for an AI/BI dashboard, a Workflow job runs the Lakeflow pipeline and GenAI enrichment, and GitHub Actions validates and deploys the bundle." width="2996" height="1300" loading="lazy" decoding="async" /></p>
 <p>The diagram is the one in the repo. The billing tables sit on the right of the workspace&#39;s second row and feed the same SQL warehouse as the Gold tables, which is why the dashboard can show business numbers and cost side by side. The repo also has an interactive version, <code>docs/architecture.html</code>, that animates each flow.</p>
 <h2 id="where-the-numbers-come-from"><a class="heading-anchor" href="#where-the-numbers-come-from" aria-hidden="true" tabindex="-1">#</a>Where the numbers come from</h2>
 <p>Databricks records billing in system tables. The one I start from is <code>system.billing.usage</code>, which the queries read for <code>sku_name</code>, <code>usage_unit</code>, <code>usage_quantity</code> and <code>usage_start_time</code>. The second is <code>system.billing.list_prices</code>, which has the default unit price per SKU over time. Joining the two gives an estimate in dollars. The comment at the top of the repo&#39;s SQL file says both tables are available on trial and paid tiers, which is why the project can run on a trial workspace.</p>
@@ -178,7 +203,7 @@ databricks bundle run medallion_job -t dev</code></pre></div>
         <footer class="post-footer">
           <div class="post-share">
             <span>Share this post</span>
-            <div class="share-links"><a href="https://twitter.com/intent/tweet?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code&amp;url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F&amp;via=ankit_raj24" target="_blank" rel="noopener" aria-label="Share on X"><i class="fab fa-x-twitter"></i></a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://bsky.app/intent/compose?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code%20https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on Bluesky"><i class="fab fa-bluesky"></i></a><button class="copy-link" type="button" data-url="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" aria-label="Copy link" hidden><i class="fas fa-link"></i></button></div>
+            <div class="share-links"><a href="https://twitter.com/intent/tweet?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code&amp;url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F&amp;via=ankit_raj24" target="_blank" rel="noopener" aria-label="Share on X">X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on LinkedIn">LinkedIn</a><a href="https://bsky.app/intent/compose?text=Tracking%20Databricks%20spend%20with%20system%20tables%2C%20a%20budget%20and%20a%20dashboard%20as%20code%20https%3A%2F%2Fblog.ankitraj.cloud%2Fgen%2Ffinops-on-databricks-lakehouse%2F" target="_blank" rel="noopener" aria-label="Share on Bluesky">Bluesky</a><button class="copy-link" type="button" data-url="https://blog.ankitraj.cloud/gen/finops-on-databricks-lakehouse/" hidden>Copy link</button></div>
           </div>
 
           <section class="author-box" id="author" aria-label="About the author">
@@ -187,24 +212,26 @@ databricks bundle run medallion_job -t dev</code></pre></div>
               <p class="author-label">Written by</p>
               <p class="author-name">Ankit Raj</p>
               <p class="author-role">Multi-Cloud Solution Architect · Stockholm</p>
-              <p class="author-bio">I design and build cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.</p>
+              <p class="author-bio">I govern and architect enterprise-ready cloud platforms on AWS, Azure and GCP, and write about what I learn shipping them.</p>
               <div class="author-links">
-                <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a><a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a><a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a><a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener" aria-label="Medium"><i class="fab fa-medium"></i></a>
-                <a href="/feed.xml" aria-label="RSS feed"><i class="fas fa-rss"></i></a>
+                <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener">GitHub</a><a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener">LinkedIn</a><a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener">X</a><a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener">Medium</a>
+                <a href="/feed.xml">RSS</a>
               </div>
             </div>
           </section>
 
           <nav class="post-pager" aria-label="More posts"><span></span><a class="pager-link next" href="/aws/aws-reinvent-2026-recap/"><span>Older →</span>AWS re:Invent 2026: the announcements I&#39;d actually act on</a></nav>
         </footer>
+        </div>
       </article>
 
-      <section class="container related" aria-labelledby="related-heading">
+      <section class="related on-dark" aria-labelledby="related-heading">
+        <div class="wrap">
         <h2 id="related-heading" class="related-heading">Related posts</h2>
         <div class="post-grid">
 <article class="post-card" data-date="2026-12-06" data-search="aws re:invent 2026: the announcements i&#39;d actually act on open-weights models on bedrock, spend limits per iam role, graviton5 and trainium3sr, guardrails for agents, and duckdb inside athena. my notes on what aws shipped in las vegas and what i plan to try. aws reinvent ai security analytics">
   <a class="post-card-link" href="/aws/aws-reinvent-2026-recap/">
-    <div class="post-cover"><img src="/img/blog/reinvent-2026/cover.png" alt="re:Invent 2026 recap cover with official AWS service and category icons" loading="lazy" decoding="async" /></div>
+    <div class="post-cover"><img src="/img/blog/reinvent-2026/cover.png" alt="re:Invent 2026 recap cover with official AWS service and category icons" width="1200" height="630" loading="lazy" decoding="async" /></div>
     <div class="post-card-body">
       <div class="post-meta"><span class="post-category">AWS</span><span aria-hidden="true">·</span><time datetime="2026-12-06">Dec 6, 2026</time><span aria-hidden="true">·</span><span>5 min read</span></div>
       <h3 class="post-card-title">AWS re:Invent 2026: the announcements I&#39;d actually act on</h3>
@@ -214,19 +241,32 @@ databricks bundle run medallion_job -t dev</code></pre></div>
   </a>
 </article>
         </div>
+        </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="container footer-inner">
-        <p>Written & built by Ankit Raj &middot; <a href="/feed.xml">RSS</a></p>
-        <div class="footer-links">
-          <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
-          <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
-          <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener" aria-label="X"><i class="fab fa-x-twitter"></i></a>
-          <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener" aria-label="Medium"><i class="fab fa-medium"></i></a>
-        </div>
+    <footer class="site-footer on-dark">
+      <div class="parking">
+        <button class="honk" type="button" data-headlights aria-pressed="true" aria-label="Headlights">
+          <svg class="pod" viewBox="0 0 640 250" aria-hidden="true">
+            <use href="#pod-art" />
+            <use class="glow lights" href="#pod-lights" />
+          </svg>
+        </button>
       </div>
+      <p class="wordmark" aria-hidden="true">Ankit Raj</p>
+      <nav class="footer-links" aria-label="Elsewhere">
+        <a href="https://github.com/restlessankyyy" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://linkedin.com/in/raj-ankit" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="https://twitter.com/ankit_raj24" target="_blank" rel="noopener">X</a>
+        <a href="https://medium.com/@restlessankyyy" target="_blank" rel="noopener">Medium</a>
+        <a href="https://profile.ankitraj.cloud">Portfolio</a>
+        <a href="/feed.xml">RSS</a>
+      </nav>
+      <p class="mono legal">Stockholm, Sweden · © 2027 Ankit Raj</p>
     </footer>
+
+    <script src="/js/modern-portfolio.js"></script>
+    <script src="/js/blog.js"></script>
   </body>
 </html>

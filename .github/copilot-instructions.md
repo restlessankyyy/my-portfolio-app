@@ -13,13 +13,14 @@ Live at [https://www.ankitraj.cloud](https://www.ankitraj.cloud).
 
 ```text
 public/                  → Static frontend (served by Express)
-  index.html             → Main portfolio page (cinematic dark theme)
+  index.html             → Main portfolio page ("pod" design: night/day scenes, scroll-scrubbed hero)
+  landing.html           → ankitraj.cloud root landing page (same design system)
   assets/Profile.pdf     → Primary resume PDF (AWS SA variant)
   assets/Profile-Nordic.pdf → Nordic photo resume variant
-  css/modern-style.css   → All styles (dark/light themes, animations, responsive)
-  js/modern-portfolio.js → Core JS: cursor, typing, filters, theme, nav
-  js/enhanced-portfolio.js → Perf: lazy load, a11y, parallax
-  js/emailjs-config.js   → EmailJS contact form integration
+  css/zoox.css           → Portfolio + landing styles (scenes, tokens, responsive, reduced motion)
+  css/modern-style.css   → Legacy styles, still used by the blog (blog.css builds on it)
+  js/modern-portfolio.js → Menu, nav state, work filters, contact form, scroll-scrubbed scenes
+  js/theme.js            → Head script: adds the `js` and `motion` classes before first paint
 scripts/
   resume-aws-sa.html     → Primary resume HTML template (AWS Solutions Architect)
   resume-photo.html      → Nordic resume with photo
@@ -58,11 +59,11 @@ lambda.js                → AWS Lambda handler (@vendia/serverless-express)
 
 ### Frontend
 
-- Vanilla JS only — no frameworks. Two main classes: `ModernPortfolio` and `EnhancedPortfolio`
+- Vanilla JS only — no frameworks. One main class: `ModernPortfolio`. Scroll-scrubbed scenes only change transform, opacity and clip-path; no inline scripts and no third-party scripts (helmet CSP is `script-src 'self'`)
 - CSS uses custom properties for theming (`--bg`, `--text`, `--accent`, etc.)
 - Dark/light mode is persistent via `localStorage`
 - Responsive breakpoints: 1024px / 768px / 480px
-- Font stack: Space Grotesk (headings), JetBrains Mono (code), Inter (resume)
+- Font stack: Outfit (text), Azeret Mono (labels, `font-display: optional`), Inter (resume)
 
 ### Backend
 

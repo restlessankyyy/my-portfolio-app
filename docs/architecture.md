@@ -52,11 +52,11 @@ All three web hostnames reach the same HTTP API and Lambda. Express picks the co
 | Hostname | Cloudflare record | TLS terminated by | Serves |
 |----------|-------------------|-------------------|--------|
 | `www.ankitraj.cloud` (apex redirects here) | CNAME, proxied | Cloudflare, then the API Gateway custom domain | Landing page, `/api/contact`, `/mcp` |
-| `profile.ankitraj.cloud` | CNAME, DNS only | API Gateway custom domain (ACM `*.ankitraj.cloud`) | Portfolio SPA, `/mcp` |
+| `profile.ankitraj.cloud` | CNAME, DNS only | API Gateway custom domain (ACM `*.ankitraj.cloud`) | Portfolio SPA, `/api/contact` (its contact form posts here), `/mcp` |
 | `blog.ankitraj.cloud` | CNAME, DNS only | API Gateway custom domain (ACM `*.ankitraj.cloud`) | Blog: `public/blog/` served at the root |
 | `meet.ankitraj.cloud` | Proxied, Worker route | Cloudflare | Green Room, via the `greenroom-edge-proxy` Worker |
 
-On any host other than `blog`, `/blog` and `/blog/*` return a 301 to the same path on `blog.ankitraj.cloud`, so links to the old URLs keep working. The decision is recorded in [ADR 0001](adr/0001-blog-subdomain.md).
+On any host other than `blog`, `/blog` and `/blog/*` return a 301 to the same path on `blog.ankitraj.cloud`, so links to the old URLs keep working. The decision is recorded in [ADR 0001](adr/0001-blog-subdomain.md). The contact form goes only through `/api/contact` and SES, and no page loads third-party scripts ([ADR 0002](adr/0002-contact-via-ses-no-third-party-scripts.md)).
 
 ## Terraform Remote State
 
