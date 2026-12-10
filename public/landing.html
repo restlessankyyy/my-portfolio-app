@@ -196,11 +196,19 @@
         <div class="road" aria-hidden="true">
           <div class="road-plane"><div class="road-lines"></div></div>
         </div>
-        <div class="pod-wrap" aria-hidden="true">
-          <svg class="pod" viewBox="0 0 640 250">
-            <use href="#pod-art" />
-            <use class="glow" href="#pod-lights" />
-          </svg>
+        <div class="pod-wrap">
+          <button
+            class="honk"
+            type="button"
+            data-headlights
+            aria-pressed="true"
+            aria-label="Headlights"
+          >
+            <svg class="pod" viewBox="0 0 640 250" aria-hidden="true">
+              <use href="#pod-art" />
+              <use class="glow" href="#pod-lights" />
+            </svg>
+          </button>
         </div>
         <p class="mono legal">© 2027</p>
       </section>

@@ -127,14 +127,53 @@ class ModernPortfolio {
 
   /* ── Headlights on the parked pod ── */
   setupHeadlights() {
-    const btn = document.querySelector("[data-headlights]");
-    if (!btn) return;
-    btn.addEventListener("click", () =>
-      btn.setAttribute(
-        "aria-pressed",
-        String(btn.getAttribute("aria-pressed") !== "true"),
-      ),
-    );
+    for (const btn of document.querySelectorAll("[data-headlights]")) {
+      btn.addEventListener("click", () => {
+        btn.setAttribute(
+          "aria-pressed",
+          String(btn.getAttribute("aria-pressed") !== "true"),
+        );
+        this.honk();
+      });
+    }
+  }
+
+  // A friendly two-note "beep-beep", synthesised so there is no audio file to
+  // fetch. Only ever runs from a click, which is when browsers allow sound.
+  honk() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const now = performance.now();
+    if (now - (this.honkedAt || 0) < 350) return;
+    this.honkedAt = now;
+
+    this.audio ||= new Ctx();
+    const ctx = this.audio;
+    if (ctx.state === "suspended") ctx.resume();
+
+    const out = ctx.createBiquadFilter();
+    out.type = "lowpass";
+    out.frequency.value = 1800;
+    out.connect(ctx.destination);
+
+    const t0 = ctx.currentTime + 0.01;
+    [0, 0.16].forEach((at) => {
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + at + 0.015);
+      gain.gain.setValueAtTime(0.12, t0 + at + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.13);
+      gain.connect(out);
+      // Two detuned square waves a major third apart: a car horn's chord.
+      for (const freq of [415, 523]) {
+        const osc = ctx.createOscillator();
+        osc.type = "square";
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + 0.14);
+      }
+    });
   }
 
   /* ── Contact form ── */
