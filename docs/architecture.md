@@ -43,6 +43,7 @@
 
 - **DNS** — A, CNAME, TXT records
 - **SSL** — Full mode (`ssl = "full"` in `terraform/cloudflare`)
+- **Rocket Loader** — off (`rocket_loader = "off"`): it rewrites script tags and injects an inline loader that the CSP blocks
 - **Page Rules** — Root domain → www redirect
 
 ## Hostnames

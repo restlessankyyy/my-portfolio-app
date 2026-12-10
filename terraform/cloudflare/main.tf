@@ -115,6 +115,10 @@ resource "cloudflare_zone_settings_override" "ssl_settings" {
     automatic_https_rewrites = "on"
     min_tls_version          = "1.2"
     tls_1_3                  = "on"
+    # Rocket Loader rewrites every <script> into a deferred type and loads
+    # its own inline bootstrap, which the strict CSP (script-src 'self')
+    # blocks. The pages need theme.js to run in <head> before first paint.
+    rocket_loader = "off"
   }
 }
 
