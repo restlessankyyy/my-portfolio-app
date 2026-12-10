@@ -583,12 +583,15 @@ class ModernPortfolio {
   // The footer pod rolls in from the left and parks.
   updateParking(vh) {
     if (!this.parking || !this.footer) return;
-    const top = this.footer.getBoundingClientRect().top;
-    // The page can only scroll until the footer's bottom meets the screen's,
-    // so on most screens the footer never rises far. Park the pod within 80%
-    // of the scroll that is actually available, so it always stops centred.
-    const reach = Math.min(vh * 0.85, this.footer.offsetHeight) * 0.8;
-    const t = easeInOut(clamp((vh - top) / reach));
+    // Driven by scroll positions, not screen size: the drive starts where the
+    // footer comes into view and ends at the page's real maximum scroll, so
+    // the pod is parked dead centre before the bottom on any screen, zoom or
+    // mobile toolbar state. A footer already in view starts parked.
+    const y = window.scrollY;
+    const max = document.documentElement.scrollHeight - vh;
+    const start = y + this.footer.getBoundingClientRect().top - vh;
+    const span = (max - start) * 0.8;
+    const t = span > 1 ? easeInOut(clamp((y - start) / span)) : 1;
     this.parking.style.setProperty(
       "--fx",
       `${((1 - t) * -window.innerWidth * 0.6).toFixed(1)}px`,
