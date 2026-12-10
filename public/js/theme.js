@@ -8,6 +8,23 @@
   ).matches;
   if (motion) root.classList.add("motion");
 
+  // Holiday theme from 1 December to 6 January (Epiphany) in the visitor's
+  // own calendar, unless they switched it off. ?holiday=on|off previews it.
+  var day = new Date();
+  var season =
+    day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() <= 6);
+  var force = /[?&]holiday=(on|off)(?:&|$)/.exec(location.search);
+  var optedOut = false;
+  try {
+    optedOut = localStorage.getItem("holiday") === "off";
+  } catch (e) {
+    // Storage can be blocked; the theme then simply follows the calendar.
+  }
+  if (season || force) root.dataset.season = "on";
+  if (force ? force[1] === "on" : season && !optedOut) {
+    root.classList.add("holiday");
+  }
+
   // A hop from another ankitraj.cloud page carries where its header and
   // eyebrow capsules were, so this page can open from the same shapes.
   if (location.hash.indexOf("#ride=") !== 0) return;

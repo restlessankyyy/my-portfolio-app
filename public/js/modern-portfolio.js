@@ -18,6 +18,7 @@ class ModernPortfolio {
     this.setupContactForm();
     this.setupMotion();
     this.setupRide();
+    this.setupHoliday();
   }
 
   /* ── Mobile menu ── */
@@ -143,13 +144,18 @@ class ModernPortfolio {
   honk() {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
+    const festive = this.root.classList.contains("holiday");
     const now = performance.now();
-    if (now - (this.honkedAt || 0) < 350) return;
+    if (now - (this.honkedAt || 0) < (festive ? 700 : 350)) return;
     this.honkedAt = now;
 
     this.audio ||= new Ctx();
     const ctx = this.audio;
     if (ctx.state === "suspended") ctx.resume();
+    if (festive) {
+      this.jingle(ctx);
+      return;
+    }
 
     const out = ctx.createBiquadFilter();
     out.type = "lowpass";
@@ -225,6 +231,269 @@ class ModernPortfolio {
         btn.textContent = label;
       }
     });
+  }
+
+  // "Jingle bells" (public domain, 1857): E E E, struck like small bells.
+  jingle(ctx) {
+    const t0 = ctx.currentTime + 0.01;
+    [
+      [0, 0.18],
+      [0.18, 0.18],
+      [0.36, 0.42],
+    ].forEach(([at, len]) => {
+      // A bell is its note plus a bright, inharmonic overtone, both decaying.
+      for (const [ratio, level] of [
+        [1, 0.1],
+        [2.76, 0.035],
+      ]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 659.25 * ratio;
+        gain.gain.setValueAtTime(0.0001, t0 + at);
+        gain.gain.exponentialRampToValueAtTime(level, t0 + at + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0 + at);
+        osc.stop(t0 + at + len + 0.02);
+      }
+    });
+  }
+
+  /* ── Holiday theme ──
+     theme.js decides the season in <head>; this adds what needs the DOM:
+     snow behind the hero, a sprig and warm lamps on every pod, bulbs on the
+     header capsule, a greeting, and a switch that remembers the choice. */
+  setupHoliday() {
+    if (!this.root.dataset.season) return;
+    this.lampColours = [...document.querySelectorAll("#pod-lights rect")].map(
+      (r) => r.getAttribute("fill"),
+    );
+    this.addHolidaySwitch();
+    if (this.root.classList.contains("holiday")) this.holidayOn();
+  }
+
+  addHolidaySwitch() {
+    const bar = document.querySelector(".bar");
+    if (!bar) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "season-switch";
+    btn.setAttribute("aria-label", "Holiday theme");
+    btn.innerHTML =
+      '<svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M2 4.5l12 7M2 11.5l12-7M6 2l2 2 2-2M6 14l2-2 2 2" /></svg>';
+    const sync = () =>
+      btn.setAttribute(
+        "aria-pressed",
+        String(this.root.classList.contains("holiday")),
+      );
+    sync();
+    btn.addEventListener("click", () => {
+      const on = !this.root.classList.contains("holiday");
+      try {
+        localStorage.setItem("holiday", on ? "on" : "off");
+      } catch {
+        // Not remembered when storage is blocked; still applies now.
+      }
+      if (on) this.holidayOn();
+      else this.holidayOff();
+      sync();
+    });
+    const menu = bar.querySelector(".menu-btn");
+    bar.insertBefore(btn, menu || null);
+  }
+
+  holidayOn() {
+    this.root.classList.add("holiday");
+    const svgns = "http://www.w3.org/2000/svg";
+
+    // The sprig sits on the pod's roof; one symbol, used by every pod.
+    const sprite = document.querySelector("#pod-art")?.parentNode;
+    if (sprite && !document.getElementById("pod-sprig")) {
+      const sym = document.createElementNS(svgns, "symbol");
+      sym.id = "pod-sprig";
+      sym.setAttribute("viewBox", "0 0 640 250");
+      sym.innerHTML =
+        '<path d="M318 42c-6-13-22-19-38-13 7 2 10 7 8 12 8-3 17-1 21 5 3-3 6-4 9-4z" fill="#2e8b57" />' +
+        '<path d="M322 42c6-13 22-19 38-13-7 2-10 7-8 12-8-3-17-1-21 5-3-3-6-4-9-4z" fill="#3aa36a" />' +
+        '<circle cx="313" cy="36" r="5.5" fill="#e5484d" />' +
+        '<circle cx="327" cy="36" r="5.5" fill="#e5484d" />' +
+        '<circle cx="320" cy="28" r="5.5" fill="#f2555a" />';
+      sprite.append(sym);
+    }
+    for (const pod of document.querySelectorAll("svg.pod")) {
+      if (pod.querySelector(".sprig")) continue;
+      const use = document.createElementNS(svgns, "use");
+      use.setAttribute("class", "sprig");
+      use.setAttribute("href", "#pod-sprig");
+      pod.append(use);
+    }
+
+    // Warm lamps: red to the left, green to the right.
+    const lamps = document.querySelectorAll("#pod-lights rect");
+    ["#ff5a5f", "#4ade80"].forEach((c, i) => lamps[i]?.setAttribute("fill", c));
+
+    this.addGarland();
+    this.addGreeting();
+    this.startSnow();
+  }
+
+  holidayOff() {
+    this.root.classList.remove("holiday");
+    for (const el of document.querySelectorAll(
+      "svg.pod .sprig, .garland, .greeting, canvas.snow",
+    )) {
+      el.remove();
+    }
+    const lamps = document.querySelectorAll("#pod-lights rect");
+    this.lampColours.forEach((c, i) => lamps[i]?.setAttribute("fill", c));
+    this.garlandObserver?.disconnect();
+    this.stopSnow?.();
+  }
+
+  // A strand of bulbs along the top of the header capsule, spaced to its width.
+  addGarland() {
+    const bar = document.querySelector(".bar");
+    if (!bar || bar.querySelector(".garland")) return;
+    const strand = document.createElement("span");
+    strand.className = "garland";
+    strand.setAttribute("aria-hidden", "true");
+    bar.append(strand);
+    const fill = () => {
+      const n = Math.max(5, Math.round(bar.offsetWidth / 34));
+      if (strand.childElementCount === n) return;
+      strand.replaceChildren(
+        ...Array.from({ length: n }, () => document.createElement("i")),
+      );
+    };
+    fill();
+    if ("ResizeObserver" in window) {
+      this.garlandObserver = new ResizeObserver(fill);
+      this.garlandObserver.observe(bar);
+    }
+  }
+
+  addGreeting() {
+    if (document.querySelector(".greeting")) return;
+    const text = "God jul & Happy holidays from Stockholm";
+    const legal = document.querySelector(".site-footer .legal");
+    if (legal) {
+      const p = document.createElement("p");
+      p.className = "mono greeting";
+      p.textContent = text;
+      legal.before(p);
+      return;
+    }
+    // The landing page has no footer; its legal line sits under the pod.
+    const line = document.querySelector(".landing .legal");
+    if (line) {
+      const span = document.createElement("span");
+      span.className = "greeting";
+      span.textContent = text;
+      line.prepend(span);
+    }
+  }
+
+  // Snow drifts behind the hero copy and fades out before the road. Paused
+  // off screen and in background tabs; one still frame with reduced motion.
+  startSnow() {
+    const host = document.querySelector(
+      ".scene-hero, .landing, .blog-head, .post-head",
+    );
+    if (!host || host.querySelector("canvas.snow")) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "snow";
+    canvas.setAttribute("aria-hidden", "true");
+    host.prepend(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const still = !this.root.classList.contains("motion");
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let w = 0;
+    let h = 0;
+    let flakes = [];
+    let raf = 0;
+    let last = 0;
+    let onScreen = true;
+
+    const flake = (anywhere) => {
+      const r = 0.7 + Math.random() * 1.9;
+      return {
+        x: Math.random() * w,
+        y: anywhere ? Math.random() * h : -4,
+        r,
+        vy: 0.25 + r * 0.28,
+        sway: 0.2 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        a: 0.35 + Math.random() * 0.55,
+      };
+    };
+    const size = () => {
+      w = host.clientWidth;
+      h = host.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(140, Math.round((w * h) / 9000));
+      flakes = Array.from({ length: n }, () => flake(true));
+      draw(0);
+    };
+    const draw = (step) => {
+      ctx.clearRect(0, 0, w, h);
+      const fadeFrom = h * 0.72;
+      for (const f of flakes) {
+        f.y += f.vy * step;
+        f.phase += 0.02 * step;
+        f.x += Math.sin(f.phase) * f.sway * step;
+        if (f.y > h || f.x < -4 || f.x > w + 4) Object.assign(f, flake(false));
+        const fade = f.y > fadeFrom ? 1 - (f.y - fadeFrom) / (h - fadeFrom) : 1;
+        ctx.globalAlpha = f.a * Math.max(0, fade);
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#f2f5f3";
+        ctx.fill();
+      }
+    };
+    const tick = (t) => {
+      raf = 0;
+      const step = last ? Math.min(3, (t - last) / 16.67) : 1;
+      last = t;
+      draw(step);
+      run();
+    };
+    const run = () => {
+      if (still || raf || !onScreen || document.hidden) {
+        last = 0;
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+
+    const resize = "ResizeObserver" in window ? new ResizeObserver(size) : null;
+    resize?.observe(host);
+    const seen =
+      "IntersectionObserver" in window
+        ? new IntersectionObserver(([e]) => {
+            onScreen = e.isIntersecting;
+            run();
+          })
+        : null;
+    seen?.observe(host);
+    const wake = () => run();
+    document.addEventListener("visibilitychange", wake);
+
+    this.stopSnow = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      resize?.disconnect();
+      seen?.disconnect();
+      document.removeEventListener("visibilitychange", wake);
+      this.stopSnow = null;
+    };
+
+    size();
+    run();
   }
 
   /* ── Hops between ankitraj.cloud, profile. and blog. ──
