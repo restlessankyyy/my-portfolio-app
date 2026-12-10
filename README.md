@@ -15,6 +15,7 @@ Portfolio website for **Ankit Raj**, Lead Solution Architect and Multi-Cloud Eng
 - 🗂️ **Rolling scenes** with rounded shoulders, stacked work cards that sink as the next one covers them, and a route through the career with a pod that lights each stop
 - ♿ **Accessible by default**: skip link, visible focus, keyboard-closable menu, and a complete static page when `prefers-reduced-motion` is set or JavaScript is off
 - 🏷️ **Project Filters** (Enterprise, Open Source, AI)
+- 🎄 **Holiday theme**, 1 December to 6 January in the visitor's own calendar: snow behind the heroes, a holly sprig and red/green lamps on the pods, bulbs on the header, a "God jul" greeting and a jingle for the honk. A snowflake button in the header switches it off (remembered); `?holiday=on` previews it any day
 - 📄 **Auto-generated Resume PDFs** via Puppeteer and GitHub Actions
 - ✍️ **Blog** at [blog.ankitraj.cloud](https://blog.ankitraj.cloud): Markdown posts built into static pages, with tags, search, table of contents, syntax-highlighted code, share links, related posts and an RSS feed ([writing guide](content/blog/README.md))
 - 🤖 **Agentic Resume Pipeline**: 4-agent AI system (Azure OpenAI or Claude) builds ATS-optimized resumes from job descriptions

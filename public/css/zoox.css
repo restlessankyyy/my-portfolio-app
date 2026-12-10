@@ -1909,6 +1909,113 @@ button {
   animation: fade 380ms var(--ease-out) 820ms both;
 }
 
+/* ── Holiday theme (1 Dec – 6 Jan; see theme.js and setupHoliday) ── */
+
+/* Snow sits behind each hero's copy and road, never over the words. */
+.holiday :is(.scene-hero, .landing, .blog-head, .post-head) {
+  position: relative;
+  isolation: isolate;
+}
+
+canvas.snow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Warm light instead of mint from the pod's red and green lamps. */
+.holiday .pod .glow {
+  filter: drop-shadow(0 0 9px rgba(255, 214, 160, 0.75));
+}
+
+.bar .season-switch {
+  justify-content: center;
+  padding: 0;
+  width: 2.75rem;
+  color: var(--fg-3);
+}
+
+.bar .season-switch .i {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.bar .season-switch[aria-pressed="true"] {
+  color: var(--snow);
+}
+
+/* A strand of bulbs hung along the top edge of the header capsule. */
+.garland {
+  position: absolute;
+  top: -4px;
+  left: 1.75rem;
+  right: 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.garland i {
+  width: 6px;
+  height: 9px;
+  border-radius: 3px 3px 4px 4px;
+  background: #ff5a5f;
+}
+
+.garland i:nth-child(4n + 2) {
+  background: #f6c453;
+}
+
+.garland i:nth-child(4n + 3) {
+  background: #4ade80;
+}
+
+.garland i:nth-child(4n + 4) {
+  background: #f2f5f3;
+}
+
+.motion .garland i {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+.motion .garland i:nth-child(2n) {
+  animation-delay: -1.2s;
+}
+
+.motion .garland i:nth-child(3n) {
+  animation-delay: -0.6s;
+}
+
+@keyframes twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.greeting {
+  color: #f6c453;
+}
+
+.site-footer .greeting {
+  padding-top: 1.5rem;
+}
+
+/* On the landing page the greeting shares the line under the pod and
+   wraps above the year on narrow screens. */
+.holiday .landing .legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 0.75rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
+  text-align: center;
+}
+
 /* ── Motion ── */
 @keyframes enter {
   from {
