@@ -584,7 +584,11 @@ class ModernPortfolio {
   updateParking(vh) {
     if (!this.parking || !this.footer) return;
     const top = this.footer.getBoundingClientRect().top;
-    const t = easeInOut(clamp((vh - top) / (vh * 0.85)));
+    // The page can only scroll until the footer's bottom meets the screen's,
+    // so on most screens the footer never rises far. Park the pod within 80%
+    // of the scroll that is actually available, so it always stops centred.
+    const reach = Math.min(vh * 0.85, this.footer.offsetHeight) * 0.8;
+    const t = easeInOut(clamp((vh - top) / reach));
     this.parking.style.setProperty(
       "--fx",
       `${((1 - t) * -window.innerWidth * 0.6).toFixed(1)}px`,
