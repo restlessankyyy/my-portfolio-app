@@ -65,7 +65,7 @@
     "openai": "^7.77.0",
     "pngjs": "7.0.0",
     "prettier": "^3.10.3",
-    "puppeteer": "^25.18.1",
+    "puppeteer": "^26.3.0",
     "serverless": "^4.50.0",
     "serverless-http": "^4.0.0",
     "uglify-js": "^3.17.0"
